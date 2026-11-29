@@ -759,8 +759,21 @@ function viewEvent(id){
 }
 
 var _pplTimer=null,_pplMap=null,_pplMarker=null;
-function viewPost(){
+async function viewPost(){
   _pplMap=null;_pplMarker=null;
+  // 主催者プラン加入チェック
+  const subs=await sbGet('subscriptions','user_id=eq.'+currentUser.id+'&status=eq.active&limit=1');
+  if(!subs||subs.length===0){
+    $app.innerHTML=`
+    <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
+    <div class="panel" style="text-align:center;padding:32px 16px">
+      <div style="font-size:48px;margin-bottom:12px">🎣</div>
+      <h2 style="margin:0 0 12px">主催者プランへの加入が必要です</h2>
+      <p style="margin:0 0 20px;color:#666">釣行の募集を作成するには、主催者プラン（月額¥980）への加入が必要です。</p>
+      <a href="#organizers" class="btn" style="display:inline-block;padding:12px 32px;font-size:16px">主催者プランの詳細を見る</a>
+    </div>`;
+    return;
+  }
   const today=new Date();const iso=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const opt=a=>a.map(x=>`<option>${x}</option>`).join("");
   $app.innerHTML=`
@@ -1303,7 +1316,7 @@ function viewResetPw(){
 /* ---------- router ---------- */
 const $=id=>document.getElementById(id);
 const $app=$("app");
-function route(){
+async function route(){
   const raw=location.hash.slice(1)||"landing";
   /* Google OAuth リダイレクト: #access_token=... が来たらSupabaseに処理させてから再ルーティング */
   if(raw.includes("access_token=")||raw.includes("error_description=")){
@@ -1317,7 +1330,7 @@ function route(){
   else if(h==="signup"){viewSignup();r="signup"}
   else if(h==="post"){
     if(!currentUser){location.hash="login";return}
-    viewPost();
+    await viewPost();
   }
   else if(h==="organizers")viewOrganizers();
   else if(h==="privacy")viewPrivacy();
