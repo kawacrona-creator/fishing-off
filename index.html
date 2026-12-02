@@ -871,50 +871,70 @@ async function viewPost(){
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。"};
     /* 最終確認モーダル */
     const feeLabel=e.fee>0?"¥"+e.fee.toLocaleString():"無料";
-    const accessLabel=e.access.length?e.access.join("・"):"未選択";
-    const rentalLabel=e.rental?"あり":"なし";
-    const mapLabel=e.mapUrl?"設定済み":"なし";
-    const cRow=(icon,label,val,highlight)=>`<div style="display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start">
-      <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0">${icon}</span>
-      <div style="flex:1;min-width:0">
-        <div style="font-size:11px;color:var(--muted);letter-spacing:0.5px;margin-bottom:2px">${label}</div>
-        <div style="font-size:15px;${highlight?"font-weight:700":""}word-break:break-word;white-space:pre-wrap">${val}</div>
-      </div>
-    </div>`;
-    const confirmHtml=`<div id="confirm-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px">
-      <div style="background:var(--card);border-radius:16px;max-width:500px;width:100%;max-height:88vh;overflow-y:auto;padding:0;box-shadow:0 8px 32px rgba(0,0,0,0.3)">
-        <div style="position:sticky;top:0;background:var(--accent);color:#fff;padding:16px 20px;border-radius:16px 16px 0 0;text-align:center">
-          <div style="font-size:18px;font-weight:800">投稿内容の確認</div>
-          <div style="font-size:12px;opacity:0.85;margin-top:4px">以下の内容で募集を投稿します</div>
+    const accessLabel=e.access.length?e.access.map(a=>`<span style="display:inline-block;background:var(--bg);padding:2px 10px;border-radius:20px;font-size:13px;margin:2px 4px 2px 0">${a}</span>`).join(""):"未選択";
+    const timeStr=e.time?(e.time+(e.end?" 〜 "+e.end:"")):"未設定";
+    const cItem=(label,val)=>`<div style="min-width:0"><div style="font-size:11px;color:var(--muted);margin-bottom:3px">${label}</div><div style="font-size:15px;font-weight:600;word-break:break-word">${val}</div></div>`;
+    const confirmHtml=`<div id="confirm-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;animation:fadeIn .2s">
+      <div style="background:var(--card);border-radius:20px;max-width:480px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,0.35)">
+        <div style="background:linear-gradient(135deg,var(--accent),#1565c0);color:#fff;padding:20px 24px;border-radius:20px 20px 0 0;text-align:center;flex-shrink:0">
+          <div style="font-size:20px;font-weight:800;letter-spacing:0.5px">投稿内容の確認</div>
+          <div style="font-size:12px;opacity:0.8;margin-top:4px">内容を確認して投稿してください</div>
         </div>
-        <div style="padding:4px 20px 0">
-          ${cRow("🎣","タイトル",esc(e.title),true)}
-          ${cRow("🐟","釣り物",esc(e.type),false)}
-          ${cRow("📍","エリア",esc(e.area),false)}
-          ${cRow("🏖️","釣り場・集合場所",esc(e.place),false)}
-          ${cRow("🗺️","集合場所の地図",mapLabel,false)}
-          ${cRow("📅","日付",esc(e.date),false)}
-          ${cRow("⏰","時間",e.time?(esc(e.time)+(e.end?" 〜 "+esc(e.end):"")):"未設定",false)}
-          ${cRow("📊","レベル",esc(e.level),false)}
-          ${cRow("💰","参加費",feeLabel,false)}
-          ${cRow("👥","定員",e.cap+"人",false)}
-          ${cRow("🚃","集合手段",accessLabel,false)}
-          ${cRow("🎒","レンタル",rentalLabel,false)}
-          ${cRow("🧰","持ち物",esc(e.items),false)}
-          ${cRow("👤","主催者",esc(e.org),false)}
-          <div style="padding:12px 0;border-bottom:none">
-            <div style="display:flex;gap:10px;align-items:flex-start">
-              <span style="font-size:18px;width:24px;text-align:center;flex-shrink:0">📝</span>
-              <div style="flex:1;min-width:0">
-                <div style="font-size:11px;color:var(--muted);letter-spacing:0.5px;margin-bottom:2px">詳細情報</div>
-                <div style="font-size:14px;line-height:1.7;word-break:break-word;white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:8px;margin-top:4px">${esc(e.desc)}</div>
-              </div>
+        <div style="overflow-y:auto;padding:20px;flex:1">
+          <div style="font-size:18px;font-weight:800;line-height:1.4;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--accent)">${esc(e.title)}</div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">📍 場所・エリア</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              ${cItem("エリア",esc(e.area))}
+              ${cItem("釣り場",esc(e.place))}
+            </div>
+            ${e.mapUrl?`<div style="margin-top:8px;font-size:12px;color:var(--ok)">✓ 地図リンク設定済み</div>`:""}
+          </div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">📅 日時</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              ${cItem("日付",esc(e.date))}
+              ${cItem("時間",esc(timeStr))}
             </div>
           </div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">🎣 釣行情報</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              ${cItem("釣り物",esc(e.type))}
+              ${cItem("レベル",esc(e.level))}
+              ${cItem("参加費",`<span style="font-size:18px;color:${e.fee>0?"var(--accent)":"var(--ok)"}">${feeLabel}</span>`)}
+              ${cItem("定員",`<span style="font-size:18px">${e.cap}</span> 人`)}
+            </div>
+          </div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">🚃 アクセス・装備</div>
+            <div style="margin-bottom:8px">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:4px">集合手段</div>
+              <div>${accessLabel}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              ${cItem("レンタル",e.rental?`<span style="color:var(--ok);font-weight:700">あり</span>`:"なし")}
+              ${cItem("持ち物",esc(e.items))}
+            </div>
+          </div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">👤 主催者</div>
+            <div style="font-size:16px;font-weight:700">${esc(e.org)}</div>
+          </div>
+
+          <div style="background:var(--bg);border-radius:12px;padding:14px">
+            <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:1px">📝 詳細情報</div>
+            <div style="font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word">${esc(e.desc)}</div>
+          </div>
         </div>
-        <div style="position:sticky;bottom:0;background:var(--card);padding:16px 20px;border-top:1px solid var(--border);border-radius:0 0 16px 16px;display:flex;gap:12px">
-          <button id="confirm-cancel" class="btn" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border)">修正する</button>
-          <button id="confirm-ok" class="btn" style="flex:1">この内容で投稿する</button>
+        <div style="padding:16px 20px;border-top:1px solid var(--border);border-radius:0 0 20px 20px;display:flex;gap:12px;flex-shrink:0">
+          <button id="confirm-cancel" class="btn" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);font-weight:700">修正する</button>
+          <button id="confirm-ok" class="btn" style="flex:1;font-weight:700;font-size:15px">この内容で投稿する</button>
         </div>
       </div>
     </div>`;
