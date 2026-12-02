@@ -693,6 +693,7 @@ function viewEvent(id){
       ev.preventDefault();
       const txt=$("msg-input").value.trim();if(!txt)return;
       const receiver_id=e.user_id===currentUser.id?null:e.user_id;
+      if(!e.fromDB){alert("サンプルイベントではメッセージを送信できません。");return}
       const {error}=await sbInsert('messages',{sender_id:currentUser.id,receiver_id:receiver_id||e.user_id,event_id:e.id,message:txt});
       if(error){alert("送信に失敗しました");return}
       $("msg-input").value="";
@@ -792,6 +793,7 @@ function viewEvent(id){
     if(!name){errEl.textContent="お名前を入力してください。";$("contact-name").focus();return}
     if(!msg){errEl.textContent="メッセージを入力してください。";$("contact-msg").focus();return}
     errEl.textContent="";
+    if(!e.fromDB){errEl.textContent="サンプルイベントではお問い合わせできません。";return}
     const btn=$("contact-btn");btn.disabled=true;btn.textContent="送信中…";
     try{
       const fullMsg="【問い合わせ】"+name+"さんより:\n"+msg;
