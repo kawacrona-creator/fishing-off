@@ -762,8 +762,8 @@ function viewEvent(id){
     acOverlay.onclick=ev2=>{if(ev2.target===acOverlay)acClean()};
     $("apply-ok").onclick=async()=>{
       $("apply-ok").disabled=true;$("apply-ok").textContent="送信中…";
-      /* Supabaseに保存を試みる */
-      if(_supabase){
+      /* DB由来のイベントのみSupabaseに保存 */
+      if(_supabase&&e.fromDB){
         const row={event_id:e.id,user_id:currentUser?currentUser.id:null,name:name,experience:experience,message:message};
         const {error}=await sbInsert('applications',row);
         if(error){console.error("申込エラー:",error);$("aerr").textContent="保存に失敗しました: "+error.message;acClean();return}
