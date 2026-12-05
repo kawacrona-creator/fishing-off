@@ -802,6 +802,8 @@ function viewEvent(id){
       if(error){errEl.textContent="送信に失敗しました: "+(error.message||"");btn.disabled=false;btn.textContent="メッセージを送信する";return}
       cf.style.display="none";
       $("contact-ok").style.display="block";
+      /* 主催者にメール通知（失敗しても送信自体は成功扱い） */
+      try{await fetch(SB_URL+"/functions/v1/notify-organizer",{method:"POST",headers:{"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},body:JSON.stringify({event_id:e.id,applicant_name:name,message:msg,type:"contact"})})}catch(ex){console.log("通知送信スキップ:",ex)}
     }catch(ex){
       errEl.textContent="送信エラーが発生しました。";btn.disabled=false;btn.textContent="メッセージを送信する";
     }
