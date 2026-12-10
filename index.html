@@ -216,7 +216,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px;border-top:1px solid 
 
 <footer class="wrap">
   <p>この画面は試作版です。一覧の釣行は例として入れたサンプルで、実在の主催者や施設とは関係ありません。申し込みと募集データは、このブラウザ内にのみ保存されます。会員情報はSupabaseで管理しています。</p>
-  <p style="margin-top:8px"><a href="#privacy" style="color:var(--muted)">プライバシーポリシー</a></p>
+  <p style="margin-top:8px"><a href="#terms" style="color:var(--muted)">利用規約</a> ｜ <a href="#privacy" style="color:var(--muted)">プライバシーポリシー</a> ｜ <a href="#tokusho" style="color:var(--muted)">特定商取引法に基づく表記</a></p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
@@ -1040,6 +1040,74 @@ function viewPrivacy(){
   window.scrollTo({top:0});
 }
 
+function viewTerms(){
+  $app.innerHTML=`
+  <section class="panel" style="max-width:720px;margin:24px auto">
+    <h1 style="font-size:24px;font-weight:900;margin:0 0 16px">利用規約</h1>
+    <p style="line-height:1.9;margin:0 0 16px">この利用規約（以下「本規約」）は、フィッシングオフ運営事務局（以下「運営者」）が提供する「フィッシングオフ」（以下「本サービス」）の利用条件を定めるものです。ご利用にあたっては、本規約に同意いただく必要があります。</p>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第1条（適用）</h2>
+    <p style="line-height:1.9;margin:0 0 14px">本規約は、利用者と運営者との間の本サービスの利用に関わる一切の関係に適用されます。</p>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第2条（サービス内容）</h2>
+    <p style="line-height:1.9;margin:0 0 14px">本サービスは、釣りを楽しむ仲間を募集・参加するためのマッチングプラットフォームです。運営者は釣行の仲介を行うものではなく、釣行の内容や安全性について責任を負いません。</p>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第3条（利用料金）</h2>
+    <ul style="line-height:1.9;padding-left:1.2em;margin:0 0 14px;display:grid;gap:6px">
+      <li>参加者としての利用は無料です。</li>
+      <li>主催者プラン（月額980円・税込）をご利用の場合、Stripeを通じたクレジットカード決済となります。</li>
+      <li>主催者プランは月額自動更新です。解約はマイページからいつでも行えます。</li>
+    </ul>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第4条（禁止事項）</h2>
+    <ul style="line-height:1.9;padding-left:1.2em;margin:0 0 14px;display:grid;gap:6px">
+      <li>法令に違反する行為</li>
+      <li>釣りと関係のない営業・勧誘行為（宗教、投資、マルチ商法等）</li>
+      <li>他の利用者への迷惑行為やハラスメント</li>
+      <li>虚偽の情報を登録・掲載する行為</li>
+      <li>サービスの運営を妨害する行為</li>
+    </ul>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第5条（免責事項）</h2>
+    <ul style="line-height:1.9;padding-left:1.2em;margin:0 0 14px;display:grid;gap:6px">
+      <li>運営者は、釣行中の事故・怪我・トラブルについて一切の責任を負いません。</li>
+      <li>利用者間のトラブルについて、運営者は仲裁・解決の義務を負いません。</li>
+      <li>天災・システム障害等によるサービスの中断について、運営者は責任を負いません。</li>
+    </ul>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第6条（退会）</h2>
+    <p style="line-height:1.9;margin:0 0 14px">利用者はいつでも退会することができます。主催者プランご利用中の場合は、解約手続きを行ってから退会してください。</p>
+
+    <h2 style="font-size:17px;font-weight:700;margin:20px 0 8px">第7条（規約の変更）</h2>
+    <p style="line-height:1.9;margin:0 0 14px">運営者は、必要に応じて本規約を変更できるものとします。変更後の利用規約は、本サービス上に掲載した時点から効力を生じます。</p>
+
+    <p style="line-height:1.9;margin:16px 0 0;color:var(--muted);font-size:13px">制定日：2026年12月10日</p>
+  </section>`;
+  window.scrollTo({top:0});
+}
+
+function viewTokusho(){
+  $app.innerHTML=`
+  <section class="panel" style="max-width:720px;margin:24px auto">
+    <h1 style="font-size:24px;font-weight:900;margin:0 0 16px">特定商取引法に基づく表記</h1>
+    <table style="width:100%;border-collapse:collapse;line-height:1.9">
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;width:160px;vertical-align:top">販売事業者</td><td style="padding:10px 12px;border:1px solid var(--border)">フィッシングオフ運営事務局</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">運営責任者</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">所在地</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">電話番号</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">メールアドレス</td><td style="padding:10px 12px;border:1px solid var(--border)">noreply@fishing-off.com</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">販売価格</td><td style="padding:10px 12px;border:1px solid var(--border)">主催者プラン：月額980円（税込）</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">支払方法</td><td style="padding:10px 12px;border:1px solid var(--border)">クレジットカード決済（Stripe経由）</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">支払時期</td><td style="padding:10px 12px;border:1px solid var(--border)">申込時に初回決済、以降毎月自動更新</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">サービス提供時期</td><td style="padding:10px 12px;border:1px solid var(--border)">決済完了後、直ちにご利用いただけます</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">解約・返金</td><td style="padding:10px 12px;border:1px solid var(--border)">マイページからいつでも解約可能です。日割り返金は行っておりません。解約後も当月末までご利用いただけます。</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">動作環境</td><td style="padding:10px 12px;border:1px solid var(--border)">インターネット接続環境およびモダンブラウザ（Chrome, Safari, Edge, Firefox等の最新版）</td></tr>
+    </table>
+    <p style="line-height:1.9;margin:16px 0 0;color:var(--muted);font-size:13px">制定日：2026年12月10日</p>
+  </section>`;
+  window.scrollTo({top:0});
+}
+
 function viewOrganizers(){
   $app.innerHTML=`
   <section class="hero"><h1>釣り仲間を集めたい主催者の方へ</h1>
@@ -1477,6 +1545,8 @@ async function route(){
   }
   else if(h==="organizers")viewOrganizers();
   else if(h==="privacy")viewPrivacy();
+  else if(h==="terms")viewTerms();
+  else if(h==="tokusho")viewTokusho();
   else if(h==="reset-pw")viewResetPw();
   else if(h==="my")viewMy();
   else if(h.startsWith("dm"))viewDM(h);
