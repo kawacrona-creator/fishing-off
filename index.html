@@ -214,6 +214,39 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px;border-top:1px solid 
 
 <main class="wrap" id="app"></main>
 
+<!-- チャットボット -->
+<div id="chatbot-btn" onclick="toggleChatbot()" style="position:fixed;bottom:24px;right:24px;width:60px;height:60px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:9999;transition:transform .2s" onmouseenter="this.style.transform='scale(1.1)'" onmouseleave="this.style.transform='scale(1)'">
+  <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" fill="#fff"/></svg>
+</div>
+<div id="chatbot-panel" style="display:none;position:fixed;bottom:96px;right:24px;width:360px;max-height:500px;background:#fff;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;flex-direction:column;overflow:hidden">
+  <div style="background:var(--accent);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:16px">🎣 お困りですか？</b><br><span style="font-size:12px;opacity:.85">よくある質問にお答えします</span></div>
+    <span onclick="toggleChatbot()" style="cursor:pointer;font-size:22px;line-height:1">&times;</span>
+  </div>
+  <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:320px">
+    <div class="chat-bot">こんにちは！フィッシングオフについてご質問はありますか？<br>下のボタンから選ぶか、メッセージを入力してください。</div>
+  </div>
+  <div id="chat-quick" style="padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:6px">
+    <button class="chat-qbtn" onclick="chatAsk('料金')">💰 料金について</button>
+    <button class="chat-qbtn" onclick="chatAsk('解約')">🔄 解約方法</button>
+    <button class="chat-qbtn" onclick="chatAsk('個人情報')">🔒 個人情報</button>
+    <button class="chat-qbtn" onclick="chatAsk('使い方')">📖 使い方</button>
+    <button class="chat-qbtn" onclick="chatAsk('トラブル')">⚠️ トラブル</button>
+    <button class="chat-qbtn" onclick="chatAsk('お問い合わせ')">✉️ お問い合わせ</button>
+  </div>
+  <div style="padding:8px 12px 12px;border-top:1px solid var(--line);display:flex;gap:8px">
+    <input id="chat-input" type="text" placeholder="質問を入力…" style="flex:1;padding:10px 14px;border:1px solid var(--line);border-radius:24px;font-size:14px;outline:none" onkeydown="if(event.key==='Enter')chatSend()">
+    <button onclick="chatSend()" style="background:var(--accent);color:#fff;border:none;border-radius:50%;width:38px;height:38px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center">➤</button>
+  </div>
+</div>
+<style>
+.chat-bot{background:var(--accent-soft);padding:12px 14px;border-radius:14px 14px 14px 4px;font-size:13px;line-height:1.7;max-width:90%;align-self:flex-start}
+.chat-user{background:var(--accent);color:#fff;padding:10px 14px;border-radius:14px 14px 4px 14px;font-size:13px;line-height:1.6;max-width:80%;align-self:flex-end}
+.chat-qbtn{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap;transition:background .2s}
+.chat-qbtn:hover{background:var(--accent-soft)}
+@media(max-width:500px){#chatbot-panel{width:calc(100vw - 32px);right:16px;bottom:88px;max-height:70vh}}
+</style>
+
 <footer class="wrap">
   <p>この画面は試作版です。一覧の釣行は例として入れたサンプルで、実在の主催者や施設とは関係ありません。申し込みと募集データは、このブラウザ内にのみ保存されます。会員情報はSupabaseで管理しています。</p>
   <p style="margin-top:8px"><a href="#terms" style="color:var(--muted)">利用規約</a> ｜ <a href="#privacy" style="color:var(--muted)">プライバシーポリシー</a> ｜ <a href="#tokusho" style="color:var(--muted)">特定商取引法に基づく表記</a></p>
@@ -1600,4 +1633,42 @@ async function route(){
 }
 window.addEventListener("hashchange",route);
 initAuth();
+
+/* ---------- チャットボット ---------- */
+function toggleChatbot(){
+  const p=$("chatbot-panel");
+  if(p.style.display==="none"||!p.style.display){p.style.display="flex"}else{p.style.display="none"}
+}
+const faqData=[
+  {keys:["料金","値段","価格","いくら","月額","費用","有料","無料","プラン"],
+   answer:"【料金について】\n\n🆓 参加者としての利用は<b>無料</b>です。\n\n💰 釣行を主催したい方は<b>主催者プラン（月額980円・税込）</b>をご利用ください。\n\n• 募集の作成・編集が無制限\n• 参加者管理ツールが使える\n• 主催者バッジが表示される\n\n決済はクレジットカード（Stripe経由）で、申込時に初回決済、以降毎月自動更新です。"},
+  {keys:["解約","キャンセル","退会","やめ","止め","解除","返金"],
+   answer:"【解約方法】\n\n1. ログインして<b>マイページ</b>を開く\n2. ページ下部の「🎣 主催者プラン」セクションへ\n3.「<b>プランを解約する</b>」をクリック\n4.「解約手続きへ進む」でStripeの管理画面へ\n5. キャンセルを確定\n\n⚠️ 日割り返金は行っておりません。解約後も<b>当月末まで</b>ご利用いただけます。いつでも再有効化も可能です。"},
+  {keys:["個人情報","プライバシー","メール","情報","保護","データ"],
+   answer:"【個人情報の取り扱い】\n\nフィッシングオフでは、サービス提供に必要な情報を除き、個人が特定される情報の収集を極力避けています。\n\n🔒 メールアドレスや電話番号等の個人情報を<b>第三者に譲渡・販売することはありません</b>。\n\n詳しくは <a href='#privacy' onclick='toggleChatbot()'>プライバシーポリシー</a> をご覧ください。"},
+  {keys:["使い方","方法","やり方","参加","申し込","はじめ","始め","登録","ログイン"],
+   answer:"【使い方】\n\n<b>🔍 釣行を探す場合：</b>\n1. トップページで釣行を検索\n2. 気になる釣行をクリック\n3.「参加を希望する」ボタンで申し込み\n※ アカウント登録（無料）が必要です\n\n<b>🎣 釣行を主催する場合：</b>\n1. 主催者プラン（月額980円）に加入\n2.「募集を作る」から釣行情報を入力\n3. 参加希望者からの申し込みを管理"},
+  {keys:["トラブル","事故","怪我","けが","責任","安全","禁止","違反","迷惑","通報","ブロック"],
+   answer:"【トラブル・安全について】\n\n⚠️ フィッシングオフは釣行のマッチングプラットフォームです。\n\n• 釣行中の事故・怪我については<b>運営者は責任を負いません</b>\n• 利用者間のトラブルの仲裁義務はありません\n• 安全管理は参加者・主催者の自己責任です\n\n🚫 <b>禁止事項：</b>\n• 営業・勧誘行為（宗教、投資、マルチ等）\n• 迷惑行為やハラスメント\n• 虚偽情報の登録\n\n迷惑ユーザーはブロック機能で対応できます。"},
+  {keys:["お問い合わせ","問い合わせ","連絡","メール","サポート","相談"],
+   answer:"【お問い合わせ】\n\nサイト内の<b>「お問い合わせ」フォーム</b>からご連絡ください。\n\n📧 メール: noreply@fishing-off.com\n\nお問い合わせには通常1〜3営業日以内にお返事いたします。"},
+  {keys:["特定商取引","特商法","事業者","住所","電話"],
+   answer:"【特定商取引法に基づく表記】\n\n• 販売事業者: フィッシングオフ運営事務局\n• 販売価格: 月額980円（税込）\n• 支払方法: クレジットカード（Stripe経由）\n• 解約: マイページからいつでも可能\n\n運営責任者・所在地・電話番号は請求があった場合に遅滞なく開示いたします。\n\n詳しくは <a href='#tokusho' onclick='toggleChatbot()'>特定商取引法に基づく表記</a> をご覧ください。"},
+  {keys:["規約","ルール","利用条件"],
+   answer:"【利用規約について】\n\n本サービスのご利用にあたっては利用規約への同意が必要です。\n\n主な内容:\n• 参加利用は無料、主催は月額980円\n• 禁止事項（勧誘・迷惑行為・虚偽情報等）\n• 釣行中の事故等は自己責任\n• 規約は必要に応じて変更される場合あり\n\n詳しくは <a href='#terms' onclick='toggleChatbot()'>利用規約</a> をご覧ください。"}
+];
+function chatAddMsg(text,isUser){
+  const d=document.createElement("div");
+  d.className=isUser?"chat-user":"chat-bot";
+  d.innerHTML=isUser?esc(text):text.replace(/\n/g,"<br>");
+  $("chat-messages").appendChild(d);
+  $("chat-messages").scrollTop=$("chat-messages").scrollHeight;
+}
+function chatFindAnswer(q){
+  const ql=q.toLowerCase();
+  for(const f of faqData){if(f.keys.some(k=>ql.includes(k)))return f.answer}
+  return "申し訳ございません、その内容についてはお答えが見つかりませんでした。\n\n下記もお試しください：\n• 下のボタンからカテゴリを選ぶ\n• <a href='#tokusho' onclick='toggleChatbot()'>お問い合わせ</a>フォームからご連絡\n\n📧 メール: noreply@fishing-off.com";
+}
+function chatAsk(q){chatAddMsg(q,true);setTimeout(()=>chatAddMsg(chatFindAnswer(q),false),400)}
+function chatSend(){const i=$("chat-input");const v=i.value.trim();if(!v)return;i.value="";chatAsk(v)}
 </script>
