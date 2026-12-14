@@ -911,7 +911,7 @@ async function viewPost(){
       <label class="f" for="pty">釣り方<select id="pty">${opt(TYPES)}</select></label>
       <label class="f" for="par">都道府県<select id="par">${areaOptions("神奈川県",false)}</select></label>
     </div>
-    <label class="f" for="ppl">釣り場・集合場所・集合駅（車同乗する場合等）<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅からバス"></label>
+    <label class="f" for="ppl">釣り場・集合場所・集合駅（ピンをドラッグして位置を正確に調整してください）<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅からバス"></label>
     <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
       <div id="pplmapif" style="width:100%;height:250px"></div>
       <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
@@ -974,7 +974,9 @@ async function viewPost(){
     if(q.length<2){$("pplmap").style.display="none";return}
     _pplTimer=setTimeout(async()=>{
       try{
-        const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(q)+"&countrycodes=jp&limit=1&accept-language=ja");
+        const area=$("par").value||"";
+        const query=area?area+" "+q:q;
+        const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(query)+"&countrycodes=jp&limit=1&accept-language=ja");
         const d=await r.json();
         if(d&&d[0]){showMapAt(parseFloat(d[0].lat),parseFloat(d[0].lon))}
       }catch(e){console.log("geocode err:",e)}
