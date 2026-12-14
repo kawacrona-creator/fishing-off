@@ -913,16 +913,14 @@ async function viewPost(){
     </div>
     <label class="f" for="ppl">釣り場・集合場所・集合駅（ピンをドラッグして位置を正確に調整してください）<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅からバス"></label>
     <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
-      <div id="pplmapif" style="width:100%;height:250px"></div>
+      <iframe id="pplmapif" style="width:100%;height:300px;border:0" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
       <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
-        <span>📍 ピンをドラッグして位置を調整できます</span>
+        <span>📍 Googleマップ上で場所を確認できます</span>
         <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">Googleマップで開く ↗</a>
       </div>
     </div>
     <input type="hidden" id="plat" value="">
     <input type="hidden" id="plng" value="">
-    <label class="f" for="pmap">集合場所の地図(任意)<input id="pmap" type="text" inputmode="url" autocomplete="off" placeholder="Googleマップの共有リンクをここに貼り付け"></label>
-    <div class="note" id="pmapst">Googleマップで集合場所を開き、「共有」→「リンクをコピー」で取得したリンクを貼り付けます。貼らない場合は、釣り場の名前で検索するリンクになります。</div>
     <div class="grid2">
       <label class="f" for="pd">日付<input id="pd" type="date" min="${iso}"></label>
       <label class="f" for="ptm">集合時間<input id="ptm" type="time" value="07:00"></label>
@@ -945,53 +943,39 @@ async function viewPost(){
   </form>`;
   if($("pcopy"))$("pcopy").onchange=()=>{const idx=$("pcopy").value;if(idx==="")return;const p=S.posted[idx];if(!p)return;
     $("pt").value=p.title||"";$("pty").value=p.type||TYPES[0];$("par").value=p.area||"神奈川県";$("ppl").value=p.place||"";
-    $("pmap").value=p.mapUrl||"";$("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
+    $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
     $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
-    $("pmap").dispatchEvent(new Event("input"));$("ppl").dispatchEvent(new Event("input"));};
-  /* 集合場所入力→Leafletマッププレビュー(ピン移動可能) */
-  function updateMapLink(){
-    const la=$("plat").value,lo=$("plng").value;
-    if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
-  }
-  function showMapAt(lat,lng){
-    if(!_pplMap){
-      _pplMap=L.map("pplmapif",{zoomControl:true,attributionControl:false}).setView([lat,lng],15);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_pplMap);
-      _pplMarker=L.marker([lat,lng],{draggable:true}).addTo(_pplMap);
-      _pplMarker.on("dragend",()=>{const p=_pplMarker.getLatLng();$("plat").value=p.lat.toFixed(6);$("plng").value=p.lng.toFixed(6);updateMapLink()});
-      _pplMap.on("click",(e)=>{_pplMarker.setLatLng(e.latlng);$("plat").value=e.latlng.lat.toFixed(6);$("plng").value=e.latlng.lng.toFixed(6);updateMapLink()});
-    } else {
-      _pplMap.setView([lat,lng],15);
-      _pplMarker.setLatLng([lat,lng]);
-    }
-    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();
+    $("ppl").dispatchEvent(new Event("input"));};
+  /* 集合場所入力→Googleマップ埋め込みプレビュー */
+  function showGoogleMap(query){
+    const iframe=$("pplmapif");
+    iframe.src="https://www.google.com/maps?q="+encodeURIComponent(query)+"&output=embed&hl=ja";
+    $("pplmaplink").href="https://www.google.com/maps/search/"+encodeURIComponent(query);
     $("pplmap").style.display="block";
-    setTimeout(()=>_pplMap.invalidateSize(),100);
+    /* Nominatimで座標も取得してhidden fieldに保存 */
+    fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(query)+"&countrycodes=jp&limit=1&accept-language=ja")
+      .then(r=>r.json()).then(d=>{
+        if(d&&d[0]){$("plat").value=parseFloat(d[0].lat).toFixed(6);$("plng").value=parseFloat(d[0].lon).toFixed(6)}
+      }).catch(()=>{});
   }
   $("ppl").oninput=()=>{clearTimeout(_pplTimer);const q=$("ppl").value.trim();
     if(q.length<2){$("pplmap").style.display="none";return}
-    _pplTimer=setTimeout(async()=>{
-      try{
-        const area=$("par").value||"";
-        const query=area?area+" "+q:q;
-        const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(query)+"&countrycodes=jp&limit=1&accept-language=ja");
-        const d=await r.json();
-        if(d&&d[0]){showMapAt(parseFloat(d[0].lat),parseFloat(d[0].lon))}
-      }catch(e){console.log("geocode err:",e)}
+    _pplTimer=setTimeout(()=>{
+      const area=$("par").value||"";
+      const query=area?area+" "+q:q;
+      showGoogleMap(query);
     },1000)};
-  $("pmap").oninput=()=>{const r=parseMap($("pmap").value);
-    $("pmapst").textContent=r===""?"Googleマップで集合場所を開き、「共有」→「リンクをコピー」で取得したリンクを貼り付けます。貼らない場合は、釣り場の名前で検索するリンクになります。":r===null?"このリンクは読み取れません。Googleマップの共有リンクを貼り付けてください。":"地図のリンクを認識しました。"};
   $("pf").onsubmit=async ev=>{ev.preventDefault();
     const v=id=>$(id).value.trim();
     const miss=[["pt","タイトル"],["ppl","釣り場・集合場所・集合駅"],["pd","日付"],["pog","主催者名"]].find(([i])=>!v(i));
     if(miss){$("perr").textContent=miss[1]+"を入力してください。";$(miss[0]).focus();return}
     const cap=Math.max(2,Math.min(40,parseInt(v("pcap"))||6));
-    let mp=parseMap($("pmap").value);
-    if(mp===null){$("perr").textContent="地図のリンクを読み取れませんでした。Googleマップの共有リンクを貼り付けてください。";$("pmap").focus();return}
-    /* ピンで位置調整されていたら、その座標をmapUrlに使う */
-    if(mp===""&&$("plat").value&&$("plng").value){mp="https://www.google.com/maps?q="+$("plat").value+","+$("plng").value}
+    /* 地図URL: 座標があれば座標、なければ場所名で検索 */
+    let mp="";
+    if($("plat").value&&$("plng").value){mp="https://www.google.com/maps?q="+$("plat").value+","+$("plng").value}
+    else{const area=v("par");mp="https://www.google.com/maps/search/"+encodeURIComponent((area?area+" ":"")+v("ppl"))}
     const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),date:v("pd"),time:v("ptm"),end:v("pen"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。"};
