@@ -1268,13 +1268,16 @@ function viewMy(){
   <section style="padding-top:24px">
     <div class="profile-card">
       <div class="profile-header">
-        <div id="avatar-display" style="position:relative;cursor:pointer" onclick="document.getElementById('avatar-input').click()" title="写真を変更">
-          ${avatarHTML}
-          <div style="position:absolute;bottom:-2px;right:-2px;background:var(--accent);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;border:2px solid var(--surface)">
-            <svg width="12" height="12" fill="var(--accent-fg)" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div id="avatar-display" style="position:relative;cursor:pointer" onclick="document.getElementById('avatar-input').click()" title="写真を変更">
+            ${avatarHTML}
+            <div style="position:absolute;bottom:-2px;right:-2px;background:var(--accent);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;border:2px solid var(--surface)">
+              <svg width="12" height="12" fill="var(--accent-fg)" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+            </div>
           </div>
+          <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+          ${avatarUrl?`<button onclick="event.stopPropagation();deleteAvatar()" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:4px 0;text-decoration:underline">写真を削除</button>`:""}
         </div>
-        <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
         <div class="profile-info">
           <h2>${esc(currentUser.name||"名前未設定")}</h2>
           <p>${esc(currentUser.email)}</p>
@@ -1758,6 +1761,28 @@ async function uploadAvatar(input){
     alert("写真のアップロードに失敗しました: "+(e.message||"不明なエラー"));
   }
   input.value="";
+}
+
+/* プロフィール写真削除 */
+async function deleteAvatar(){
+  if(!currentUser||!_supabase)return;
+  if(!confirm("プロフィール写真を削除しますか？"))return;
+  try{
+    /* Storageから削除（jpg/png/webp等の拡張子を試す） */
+    const exts=["jpg","jpeg","png","gif","webp"];
+    for(const ext of exts){
+      await _supabase.storage.from("avatars").remove([currentUser.id+"/avatar."+ext]);
+    }
+    /* user_metadataからavatar_urlをクリア */
+    const {error}=await _supabase.auth.updateUser({data:{avatar_url:""}});
+    if(error) throw error;
+    currentUser.avatar_url="";
+    alert("プロフィール写真を削除しました。");
+    viewMypage();
+  }catch(e){
+    console.error("アバター削除エラー:",e);
+    alert("写真の削除に失敗しました: "+(e.message||"不明なエラー"));
+  }
 }
 </script>
 </body>
