@@ -448,7 +448,7 @@ async function loadEvents(){
   try{
     const data=await sbGet('events','select=*&order=date.asc');
     _dbEvents=(data||[]).map(r=>({
-      id:r.id, user_id:r.user_id, title:r.title, type:r.type, area:r.area, place:r.place,
+      id:r.id, user_id:r.user_id, title:r.title, type:r.type, area:r.area, place:r.place, address:r.address||"",
       mapUrl:r.map_url||"", date:r.date, time:r.time, end:r.end_time||"",
       fish:r.fish||"", level:r.level, fee:r.fee||0, cap:r.cap||6, joined:0,
       org:r.org, rental:!!r.rental, access:r.access||[], items:r.items||"特になし",
@@ -666,7 +666,7 @@ function viewEvent(id){
     </section>
     <section class="panel"><h2>集合場所と地図</h2>
       <div class="maprow"><div class="pin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
-      <div style="min-width:0"><b>${esc(e.place)}</b><div class="note">${e.mapUrl?"主催者が貼り付けた地図を開きます。":"釣り場の名前でGoogleマップを検索します。"}</div></div></div>
+      <div style="min-width:0"><b>${esc(e.place)}</b>${e.address?`<div style="font-size:13px;color:var(--fg);margin-top:2px">📍 ${esc(e.address)}</div>`:""}<div class="note">${e.mapUrl?"主催者が貼り付けた地図を開きます。":"釣り場の名前でGoogleマップを検索します。"}</div></div></div>
       <a class="btn" style="margin-top:12px" href="${esc(mapLink(e))}" target="_blank" rel="noopener noreferrer">地図を開く</a>
     </section>
     <section class="panel"><h2>詳細情報</h2><p style="margin:0 0 14px;white-space:pre-wrap">${esc(e.desc)}</p>
@@ -910,7 +910,8 @@ async function viewPost(){
       <label class="f" for="pty">釣り方<select id="pty">${opt(TYPES)}</select></label>
       <label class="f" for="par">都道府県<select id="par">${areaOptions("神奈川県",false)}</select></label>
     </div>
-    <label class="f" for="ppl">釣り場・集合場所・集合駅（ピンをドラッグして位置を正確に調整してください）<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅からバス"></label>
+    <label class="f" for="ppl">釣り場・集合場所・集合駅<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅"></label>
+    <label class="f" for="paddr">住所（入力すると地図が表示されます）<input id="paddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区大黒ふ頭20"></label>
     <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
       <div id="pplgmap" style="width:100%;height:300px"></div>
       <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
@@ -942,11 +943,12 @@ async function viewPost(){
   </form>`;
   if($("pcopy"))$("pcopy").onchange=()=>{const idx=$("pcopy").value;if(idx==="")return;const p=S.posted[idx];if(!p)return;
     $("pt").value=p.title||"";$("pty").value=p.type||TYPES[0];$("par").value=p.area||"神奈川県";$("ppl").value=p.place||"";
+    $("paddr").value=p.address||"";
     $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
     $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
-    $("ppl").dispatchEvent(new Event("input"));};
+    if(p.address)$("paddr").dispatchEvent(new Event("input"));};
   /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
   function updateMapLink(){
     const la=$("plat").value,lo=$("plng").value;
@@ -979,7 +981,7 @@ async function viewPost(){
       } else {console.warn("Geocode failed:",status)}
     });
   }
-  $("ppl").oninput=()=>{clearTimeout(_pplTimer);const q=$("ppl").value.trim();
+  $("paddr").oninput=()=>{clearTimeout(_pplTimer);const q=$("paddr").value.trim();
     if(q.length<2){$("pplmap").style.display="none";return}
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
@@ -995,7 +997,7 @@ async function viewPost(){
     let mp="";
     if($("plat").value&&$("plng").value){mp="https://www.google.com/maps?q="+$("plat").value+","+$("plng").value}
     else{const area=v("par");mp="https://www.google.com/maps/search/"+encodeURIComponent((area?area+" ":"")+v("ppl"))}
-    const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),date:v("pd"),time:v("ptm"),end:v("pen"),
+    const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。"};
     /* 最終確認モーダル */
@@ -1090,7 +1092,7 @@ async function viewPost(){
       $("confirm-ok").disabled=true;$("confirm-ok").textContent="投稿中…";
       /* Supabaseに保存を試みる */
       if(currentUser){
-        const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,
+        const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
           fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc};
         const {data,error}=await sbInsert('events',row);
