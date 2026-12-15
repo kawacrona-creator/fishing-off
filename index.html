@@ -941,6 +941,34 @@ async function viewPost(){
     <div class="err" id="perr" role="alert"></div>
     <button class="btn" type="submit">この内容で募集する</button>
   </form>`;
+  /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
+  const _postFields=["pt","pty","par","ppl","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","prent","pit","pds","pog"];
+  const _postKey="fishing_off_post_draft";
+  try{
+    const saved=sessionStorage.getItem(_postKey);
+    if(saved){
+      const d=JSON.parse(saved);
+      _postFields.forEach(id=>{
+        if(d[id]==null)return;
+        const el=$(id);if(!el)return;
+        if(el.type==="checkbox"){el.checked=!!d[id]}
+        else{el.value=d[id]}
+      });
+      if(d._acc){document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=d._acc.includes(cb.value)})}
+      if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+    }
+  }catch(e){}
+  function _savePostDraft(){
+    try{
+      const d={};
+      _postFields.forEach(id=>{const el=$(id);if(!el)return;d[id]=el.type==="checkbox"?el.checked:el.value});
+      d._acc=[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value);
+      sessionStorage.setItem(_postKey,JSON.stringify(d));
+    }catch(e){}
+  }
+  $("pf").addEventListener("input",_savePostDraft);
+  $("pf").addEventListener("change",_savePostDraft);
+  /* ------------------------------------------------------------ */
   if($("pcopy"))$("pcopy").onchange=()=>{const idx=$("pcopy").value;if(idx==="")return;const p=S.posted[idx];if(!p)return;
     $("pt").value=p.title||"";$("pty").value=p.type||TYPES[0];$("par").value=p.area||"神奈川県";$("ppl").value=p.place||"";
     $("paddr").value=p.address||"";
@@ -1098,9 +1126,10 @@ async function viewPost(){
         const {data,error}=await sbInsert('events',row);
         if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
         await loadAllData();
+        try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
         cleanup();location.hash="event-"+data.id;
       } else {
-        S.posted.push(e);save();cleanup();location.hash="event-"+e.id;
+        S.posted.push(e);save();try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}cleanup();location.hash="event-"+e.id;
       }
     };};
 }
