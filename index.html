@@ -43,7 +43,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBx3puo1gDFcHVYf31ERN8D8Rq8XJJsHPs&libraries=geocoding&language=ja&region=JP" async defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBx3puo1gDFcHVYf31ERN8D8Rq8XJJsHPs&language=ja&region=JP"></script>
 </head>
 <body>
 <style>
@@ -959,20 +959,12 @@ async function viewPost(){
     const pos={lat,lng};
     if(!_pplMap){
       _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
-      _pplMarker=new google.maps.marker.AdvancedMarkerElement?
-        new google.maps.marker.AdvancedMarkerElement({map:_pplMap,position:pos,gmpDraggable:true}):
-        new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
-      if(_pplMarker.addListener){
-        _pplMarker.addListener("dragend",()=>{const p=_pplMarker.position||_pplMarker.getPosition();const lt=p.lat??p.lat();const ln=p.lng??p.lng();updateCoords(lt,ln)});
-      }
-      _pplMap.addListener("click",(e)=>{
-        const lt=e.latLng.lat(),ln=e.latLng.lng();
-        if(_pplMarker.position!==undefined)_pplMarker.position=e.latLng;else _pplMarker.setPosition(e.latLng);
-        updateCoords(lt,ln);
-      });
+      _pplMarker=new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
+      _pplMarker.addListener("dragend",()=>{const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng())});
+      _pplMap.addListener("click",(e)=>{_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng())});
     } else {
       _pplMap.setCenter(pos);
-      if(_pplMarker.position!==undefined)_pplMarker.position=pos;else _pplMarker.setPosition(pos);
+      _pplMarker.setPosition(pos);
     }
     updateCoords(lat,lng);
     $("pplmap").style.display="block";
