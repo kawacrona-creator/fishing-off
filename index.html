@@ -43,8 +43,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBx3puo1gDFcHVYf31ERN8D8Rq8XJJsHPs&libraries=geocoding&language=ja&region=JP" async defer></script>
 </head>
 <body>
 <style>
@@ -913,7 +912,7 @@ async function viewPost(){
     </div>
     <label class="f" for="ppl">釣り場・集合場所・集合駅（ピンをドラッグして位置を正確に調整してください）<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設 入口前、JR鶴見駅からバス"></label>
     <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
-      <div id="pplleafletmap" style="width:100%;height:300px"></div>
+      <div id="pplgmap" style="width:100%;height:300px"></div>
       <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
         <span>📌 ピンをドラッグ or 地図クリックで位置を調整</span>
         <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">Googleマップで開く ↗</a>
@@ -948,35 +947,51 @@ async function viewPost(){
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("ppl").dispatchEvent(new Event("input"));};
-  /* 集合場所入力→Leaflet地図で場所検索＋ピン調整 */
+  /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
   function updateMapLink(){
     const la=$("plat").value,lo=$("plng").value;
     if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
   }
-  function showMapAt(lat,lng){
-    if(!_pplMap){
-      _pplMap=L.map("pplleafletmap",{zoomControl:true,attributionControl:true}).setView([lat,lng],15);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_pplMap);
-      _pplMarker=L.marker([lat,lng],{draggable:true}).addTo(_pplMap);
-      _pplMarker.on("dragend",()=>{const p=_pplMarker.getLatLng();$("plat").value=p.lat.toFixed(6);$("plng").value=p.lng.toFixed(6);updateMapLink()});
-      _pplMap.on("click",(e)=>{_pplMarker.setLatLng(e.latlng);$("plat").value=e.latlng.lat.toFixed(6);$("plng").value=e.latlng.lng.toFixed(6);updateMapLink()});
-    } else {
-      _pplMap.setView([lat,lng],15);
-      _pplMarker.setLatLng([lat,lng]);
-    }
+  function updateCoords(lat,lng){
     $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();
+  }
+  function showMapAt(lat,lng){
+    const pos={lat,lng};
+    if(!_pplMap){
+      _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
+      _pplMarker=new google.maps.marker.AdvancedMarkerElement?
+        new google.maps.marker.AdvancedMarkerElement({map:_pplMap,position:pos,gmpDraggable:true}):
+        new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
+      if(_pplMarker.addListener){
+        _pplMarker.addListener("dragend",()=>{const p=_pplMarker.position||_pplMarker.getPosition();const lt=p.lat??p.lat();const ln=p.lng??p.lng();updateCoords(lt,ln)});
+      }
+      _pplMap.addListener("click",(e)=>{
+        const lt=e.latLng.lat(),ln=e.latLng.lng();
+        if(_pplMarker.position!==undefined)_pplMarker.position=e.latLng;else _pplMarker.setPosition(e.latLng);
+        updateCoords(lt,ln);
+      });
+    } else {
+      _pplMap.setCenter(pos);
+      if(_pplMarker.position!==undefined)_pplMarker.position=pos;else _pplMarker.setPosition(pos);
+    }
+    updateCoords(lat,lng);
     $("pplmap").style.display="block";
-    setTimeout(()=>_pplMap.invalidateSize(),100);
+  }
+  function searchPlace(query){
+    const geocoder=new google.maps.Geocoder();
+    geocoder.geocode({address:query,region:"jp"},(results,status)=>{
+      if(status==="OK"&&results[0]){
+        const loc=results[0].geometry.location;
+        showMapAt(loc.lat(),loc.lng());
+      }
+    });
   }
   $("ppl").oninput=()=>{clearTimeout(_pplTimer);const q=$("ppl").value.trim();
     if(q.length<2){$("pplmap").style.display="none";return}
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
       const query=area?area+" "+q:q;
-      fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(query)+"&countrycodes=jp&limit=1&accept-language=ja")
-        .then(r=>r.json()).then(d=>{
-          if(d&&d[0]){showMapAt(parseFloat(d[0].lat),parseFloat(d[0].lon))}
-        }).catch(()=>{});
+      searchPlace(query);
     },1000)};
   $("pf").onsubmit=async ev=>{ev.preventDefault();
     const v=id=>$(id).value.trim();
