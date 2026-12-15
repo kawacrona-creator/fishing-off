@@ -919,6 +919,11 @@ async function viewPost(){
         <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">Googleマップで開く ↗</a>
       </div>
     </div>
+    <div id="pplleaflet" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:4px 0 4px">
+      <div style="padding:8px 10px;font-size:13px;font-weight:700;color:var(--fg);background:var(--bg2,#f5f5f5)">📌 ピンをドラッグして正確な位置に調整</div>
+      <div id="pplleafletmap" style="width:100%;height:250px"></div>
+      <div style="padding:6px 10px;font-size:11px;color:var(--muted)">地図をクリックしてもピンを移動できます</div>
+    </div>
     <input type="hidden" id="plat" value="">
     <input type="hidden" id="plng" value="">
     <div class="grid2">
@@ -948,20 +953,39 @@ async function viewPost(){
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("ppl").dispatchEvent(new Event("input"));};
-  /* 集合場所入力→Googleマップ埋め込みプレビュー */
+  /* 集合場所入力→Googleマップ埋め込み + Leafletピン調整 */
+  function updateMapLink(){
+    const la=$("plat").value,lo=$("plng").value;
+    if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
+  }
+  function showLeafletAt(lat,lng){
+    if(!_pplMap){
+      _pplMap=L.map("pplleafletmap",{zoomControl:true,attributionControl:false}).setView([lat,lng],15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(_pplMap);
+      _pplMarker=L.marker([lat,lng],{draggable:true}).addTo(_pplMap);
+      _pplMarker.on("dragend",()=>{const p=_pplMarker.getLatLng();$("plat").value=p.lat.toFixed(6);$("plng").value=p.lng.toFixed(6);updateMapLink()});
+      _pplMap.on("click",(e)=>{_pplMarker.setLatLng(e.latlng);$("plat").value=e.latlng.lat.toFixed(6);$("plng").value=e.latlng.lng.toFixed(6);updateMapLink()});
+    } else {
+      _pplMap.setView([lat,lng],15);
+      _pplMarker.setLatLng([lat,lng]);
+    }
+    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();
+    $("pplleaflet").style.display="block";
+    setTimeout(()=>_pplMap.invalidateSize(),100);
+  }
   function showGoogleMap(query){
     const iframe=$("pplmapif");
     iframe.src="https://www.google.com/maps?q="+encodeURIComponent(query)+"&output=embed&hl=ja";
     $("pplmaplink").href="https://www.google.com/maps/search/"+encodeURIComponent(query);
     $("pplmap").style.display="block";
-    /* Nominatimで座標も取得してhidden fieldに保存 */
+    /* Nominatimで座標取得→Leafletピン地図も表示 */
     fetch("https://nominatim.openstreetmap.org/search?format=json&q="+encodeURIComponent(query)+"&countrycodes=jp&limit=1&accept-language=ja")
       .then(r=>r.json()).then(d=>{
-        if(d&&d[0]){$("plat").value=parseFloat(d[0].lat).toFixed(6);$("plng").value=parseFloat(d[0].lon).toFixed(6)}
+        if(d&&d[0]){showLeafletAt(parseFloat(d[0].lat),parseFloat(d[0].lon))}
       }).catch(()=>{});
   }
   $("ppl").oninput=()=>{clearTimeout(_pplTimer);const q=$("ppl").value.trim();
-    if(q.length<2){$("pplmap").style.display="none";return}
+    if(q.length<2){$("pplmap").style.display="none";$("pplleaflet").style.display="none";return}
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
       const query=area?area+" "+q:q;
