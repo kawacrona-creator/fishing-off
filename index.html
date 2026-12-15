@@ -970,12 +970,13 @@ async function viewPost(){
     $("pplmap").style.display="block";
   }
   function searchPlace(query){
+    if(typeof google==="undefined"||!google.maps){console.error("Google Maps API not loaded");return}
     const geocoder=new google.maps.Geocoder();
     geocoder.geocode({address:query,region:"jp"},(results,status)=>{
       if(status==="OK"&&results[0]){
         const loc=results[0].geometry.location;
         showMapAt(loc.lat(),loc.lng());
-      }
+      } else {console.warn("Geocode failed:",status)}
     });
   }
   $("ppl").oninput=()=>{clearTimeout(_pplTimer);const q=$("ppl").value.trim();
