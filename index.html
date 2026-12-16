@@ -937,6 +937,7 @@ async function viewPost(editDraft){
     <label class="toggle" for="prent"><input id="prent" type="checkbox">竿・仕掛けの貸し出しあり</label>
     <label class="f" for="pit">持ち物<input id="pit" maxlength="120" placeholder="例: 防寒着、クーラーボックス、帽子"></label>
     <label class="f" for="pds">詳細情報<textarea id="pds" maxlength="500" placeholder="例: 初心者〜中級者向け。集合は駐車場入口付近。駐車場あり(1日500円)。参加費は当日現地で現金払い。"></textarea></label>
+    <button type="button" id="ai-gen" style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-4px 0 8px">✨ AIで詳細文を生成</button>
     <label class="f" for="pog">主催者名(ニックネーム可)<input id="pog" maxlength="30" autocomplete="nickname" value="${currentUser?esc(currentUser.name):""}"></label>
     <div class="err" id="perr" role="alert"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -989,6 +990,56 @@ async function viewPost(editDraft){
     $("perr").textContent="";
     const msg=document.createElement("div");msg.textContent="✅ 下書きを保存しました";msg.style.cssText="color:var(--ok);font-weight:700;text-align:center;padding:8px";
     $("pf").insertBefore(msg,$("perr"));setTimeout(()=>msg.remove(),2500);
+  };
+  /* AIで詳細文を生成 */
+  $("ai-gen").onclick=()=>{
+    const v=id=>$(id).value.trim();
+    const title=v("pt"),type=v("pty"),area=v("par"),place=v("ppl"),date=v("pd"),time=v("ptm"),end=v("pen");
+    const fish=v("pf2"),level=v("plv"),fee=parseInt(v("pfee"))||0,cap=parseInt(v("pcap"))||6;
+    const rental=$("prent").checked,items=v("pit");
+    const access=[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value);
+    if(!title&&!place){$("perr").textContent="タイトルか釣り場を入力してからAI生成を使ってください。";return}
+    $("perr").textContent="";
+    const lines=[];
+    /* 冒頭挨拶 */
+    const greetings=["釣り仲間を募集します！","一緒に釣りを楽しみませんか？","釣り好きの皆さん、お待ちしています！","楽しい釣行にしましょう！"];
+    lines.push(greetings[Math.floor(Math.random()*greetings.length)]);
+    lines.push("");
+    /* レベル */
+    if(level==="初心者歓迎")lines.push("初心者の方も大歓迎です。道具の使い方や釣り方も丁寧にお教えします。");
+    else if(level==="中級者向け")lines.push("ある程度の釣り経験がある方を対象としています。");
+    else if(level==="上級者向け")lines.push("経験豊富な方向けの釣行です。");
+    else if(level==="誰でもOK")lines.push("経験・レベル問わず、どなたでもご参加いただけます。");
+    /* 場所・集合 */
+    if(place){
+      let meetLine="集合場所は"+place+"です。";
+      if(time)meetLine+=" "+time+"に現地集合でお願いします。";
+      lines.push(meetLine);
+    }
+    if(end)lines.push("解散は"+end+"頃を予定しています。");
+    /* 対象魚 */
+    if(fish)lines.push("狙う魚は"+fish+"です。");
+    if(type&&type!=="その他"&&type!=="おまかせ")lines.push("釣り方は"+type+"で楽しみます。");
+    /* 参加費 */
+    if(fee>0)lines.push("参加費は"+fee.toLocaleString()+"円です（当日現地でお支払いください）。");
+    else lines.push("参加費は無料です。");
+    /* アクセス */
+    if(access.length)lines.push("アクセスは"+access.join("・")+"が利用できます。");
+    /* レンタル */
+    if(rental)lines.push("竿・仕掛けの貸し出しがありますので、道具がなくても参加できます。");
+    /* 持ち物 */
+    if(items)lines.push("持ち物: "+items);
+    /* 定員 */
+    lines.push("定員"+cap+"名ですので、お早めにお申し込みください。");
+    lines.push("");
+    /* 締め */
+    const closings=["皆さんのご参加をお待ちしています！","楽しい一日にしましょう！","ご不明な点があればお気軽にメッセージください。","一緒に楽しい釣行にしましょう！"];
+    lines.push(closings[Math.floor(Math.random()*closings.length)]);
+    $("pds").value=lines.join("\n");
+    $("pds").dispatchEvent(new Event("input",{bubbles:true}));
+    /* ボタンにフィードバック */
+    const btn=$("ai-gen");btn.textContent="✅ 生成しました";btn.style.opacity="0.7";
+    setTimeout(()=>{btn.innerHTML="✨ AIで詳細文を生成";btn.style.opacity="1"},2000);
   };
   function _savePostDraft(){
     try{
