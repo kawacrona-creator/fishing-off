@@ -496,8 +496,8 @@ function msgTime(ts){const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate(
 async function loadAllData(){await Promise.all([loadEvents(),loadApplications(),loadBlocks()])}
 /* localStorage fallback for offline / sample data */
 const KEY="fishing-off-v1";
-let S={posted:[],applied:{}};
-try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.posted=o.posted||[];S.applied=o.applied||{}}}catch(e){}
+let S={posted:[],applied:{},drafts:[]};
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.posted=o.posted||[];S.applied=o.applied||{};S.drafts=o.drafts||[]}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>n===0?"無料":"¥"+Number(n).toLocaleString("ja-JP");
@@ -882,7 +882,7 @@ function viewEvent(id){
 }
 
 var _pplTimer=null,_pplMap=null,_pplMarker=null;
-async function viewPost(){
+async function viewPost(editDraft){
   _pplMap=null;_pplMarker=null;
   // 主催者プラン加入チェック
   const subs=await sbGet('subscriptions','user_id=eq.'+currentUser.id+'&status=eq.active&limit=1');
@@ -939,7 +939,10 @@ async function viewPost(){
     <label class="f" for="pds">詳細情報<textarea id="pds" maxlength="500" placeholder="例: 初心者〜中級者向け。集合は駐車場入口付近。駐車場あり(1日500円)。参加費は当日現地で現金払い。"></textarea></label>
     <label class="f" for="pog">主催者名(ニックネーム可)<input id="pog" maxlength="30" autocomplete="nickname" value="${currentUser?esc(currentUser.name):""}"></label>
     <div class="err" id="perr" role="alert"></div>
-    <button class="btn" type="submit">この内容で募集する</button>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" type="submit" style="flex:1;min-width:160px">この内容で募集する</button>
+      <button class="btn ghost" type="button" id="save-draft" style="flex:1;min-width:120px;border:2px solid var(--accent);color:var(--accent);background:var(--surface)">📝 下書き保存</button>
+    </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
   const _postFields=["pt","pty","par","ppl","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","prent","pit","pds","pog"];
@@ -958,6 +961,35 @@ async function viewPost(){
       if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }catch(e){}
+  /* 下書きから復元 */
+  let _editingDraftIdx=-1;
+  if(editDraft!=null){
+    const dr=S.drafts[editDraft];
+    if(dr){
+      _editingDraftIdx=editDraft;
+      $("pt").value=dr.title||"";$("pty").value=dr.type||TYPES[0];$("par").value=dr.area||"神奈川県";$("ppl").value=dr.place||"";
+      $("paddr").value=dr.address||"";$("pd").value=dr.date||"";$("ptm").value=dr.time||"07:00";$("pen").value=dr.end||"12:00";
+      $("pf2").value=dr.fish||"";$("plv").value=dr.level||LEVELS[0];$("pfee").value=dr.fee!=null?dr.fee:1000;$("pcap").value=dr.cap||6;
+      $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";
+      document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
+      if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+    }
+  }
+  /* 下書き保存ボタン */
+  $("save-draft").onclick=()=>{
+    const v=id=>$(id).value.trim();
+    const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
+      fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
+      org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
+      items:v("pit"),desc:v("pds"),savedAt:new Date().toISOString()};
+    if(!draft.title){$("perr").textContent="タイトルを入力してから下書き保存してください。";$("pt").focus();return}
+    if(_editingDraftIdx>=0){S.drafts[_editingDraftIdx]=draft}else{S.drafts.push(draft)}
+    save();
+    try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
+    $("perr").textContent="";
+    const msg=document.createElement("div");msg.textContent="✅ 下書きを保存しました";msg.style.cssText="color:var(--ok);font-weight:700;text-align:center;padding:8px";
+    $("pf").insertBefore(msg,$("perr"));setTimeout(()=>msg.remove(),2500);
+  };
   function _savePostDraft(){
     try{
       const d={};
@@ -1126,10 +1158,11 @@ async function viewPost(){
         const {data,error}=await sbInsert('events',row);
         if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
         await loadAllData();
+        if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1);save()}
         try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
         cleanup();location.hash="event-"+data.id;
       } else {
-        S.posted.push(e);save();try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}cleanup();location.hash="event-"+e.id;
+        S.posted.push(e);if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1)}save();try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}cleanup();location.hash="event-"+e.id;
       }
     };};
 }
@@ -1338,6 +1371,23 @@ function viewMy(){
     </div>
   </section>
   <div style="margin-top:16px"><a href="#dm" class="btn ghost" style="font-size:14px;padding:10px 20px;width:100%;text-align:center;display:block">💬 ダイレクトメッセージを見る</a></div>
+  ${S.drafts.length?`<div class="listhead"><h2>📝 下書き</h2><span class="count">${S.drafts.length}件</span></div>
+  <div class="events">${S.drafts.map((dr,i)=>{
+    const savedDate=dr.savedAt?new Date(dr.savedAt):null;
+    const savedStr=savedDate?`${savedDate.getMonth()+1}/${savedDate.getDate()} ${String(savedDate.getHours()).padStart(2,"0")}:${String(savedDate.getMinutes()).padStart(2,"0")}`:"";
+    return `<div class="card-wrap"><div class="card" style="cursor:default;position:relative">
+      <div style="background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:800;padding:2px 10px;border-radius:12px;position:absolute;top:10px;right:10px">下書き</div>
+      <div style="min-width:0;padding:14px 16px">
+        <h3 style="margin:0 0 6px;font-size:16px;font-weight:800">${esc(dr.title||"タイトル未設定")}</h3>
+        <div class="meta"><span>${esc(dr.date||"日付未設定")}</span><span>${esc(dr.area||"")} ${esc(dr.place||"")}</span></div>
+        <div class="meta"><span>${esc(dr.type||"")}</span><span>${esc(dr.fish||"")}</span></div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <a href="#draft-${i}" class="btn" style="font-size:13px;padding:6px 16px;text-decoration:none">編集して投稿</a>
+          <button class="btn ghost delete-draft" data-idx="${i}" style="font-size:13px;padding:6px 16px;border:1px solid var(--line);color:var(--muted);background:var(--surface)">削除</button>
+          ${savedStr?`<span style="font-size:11px;color:var(--muted)">保存: ${savedStr}</span>`:""}
+        </div>
+      </div>
+    </div></div>`}).join("")}</div>`:""}
   <div class="listhead"><h2>自分が作った募集</h2><span class="count">${mine.length}件</span></div>
   <div class="events">${mine.length?mine.map(e=>card(e)).join(""):`<div class="empty">まだ募集を作っていません。<br><a href="#post">募集を作る</a></div>`}</div>
   <div class="listhead"><h2>参加を希望した釣行</h2><span class="count">${applied.length}件</span></div>
@@ -1360,6 +1410,12 @@ function viewMy(){
     <button class="btn ghost" id="logout-my" type="button">ログアウト</button>
     <span class="note" id="clrmsg" style="align-self:center"></span>
   </div>`;
+  document.querySelectorAll(".delete-draft").forEach(btn=>{
+    btn.onclick=()=>{const idx=parseInt(btn.dataset.idx);
+      if(!confirm("この下書きを削除しますか？"))return;
+      S.drafts.splice(idx,1);save();viewMy();
+    };
+  });
   $("save-profile").onclick=async()=>{
     const newName=$("my-name").value.trim();
     const newBio=$("my-bio").value.trim();
@@ -1702,6 +1758,10 @@ async function route(){
   else if(h==="post"){
     if(!currentUser){location.hash="login";return}
     await viewPost();
+  }
+  else if(h.startsWith("draft-")){
+    if(!currentUser){location.hash="login";return}
+    await viewPost(parseInt(h.slice(6)));
   }
   else if(h==="organizers")viewOrganizers();
   else if(h==="privacy")viewPrivacy();
