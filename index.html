@@ -452,7 +452,7 @@ async function loadEvents(){
       mapUrl:r.map_url||"", date:r.date, time:r.time, end:r.end_time||"",
       fish:r.fish||"", level:r.level, fee:r.fee||0, cap:r.cap||6, joined:0,
       org:r.org, rental:!!r.rental, access:r.access||[], items:r.items||"特になし",
-      desc:r.description||"", car_ride:!!r.car_ride, car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", fromDB:true
+      desc:r.description||"", car_ride:!!r.car_ride, car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", emergency_phone:r.emergency_phone||"", fromDB:true
     }));
   }catch(e){console.error("events取得例外:",e)}
 }
@@ -673,6 +673,7 @@ function viewEvent(id){
     </section>
     <section class="panel"><h2>詳細情報</h2><p style="margin:0 0 14px;white-space:pre-wrap">${esc(e.desc)}</p>
       <div class="org"><div class="avatar" aria-hidden="true">${esc([...e.org][0])}</div><div><b>${esc(e.org)}</b><div class="note">主催者</div></div></div>
+      ${e.emergency_phone&&mine.length?`<div style="margin-top:12px;padding:10px 14px;background:var(--accent-soft);border-radius:10px;border-left:4px solid var(--accent)"><div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px">📞 緊急連絡先</div><a href="tel:${esc(e.emergency_phone)}" style="font-size:16px;font-weight:700;color:var(--fg);text-decoration:none">${esc(e.emergency_phone)}</a></div>`:""}
       <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px" id="contact-org">
         <h3 style="font-size:16px;margin:0 0 8px">💬 主催者にメッセージを送る</h3>
         <p class="note" style="margin:0 0 12px">会員登録なしで主催者に直接メッセージを送れます。</p>
@@ -947,6 +948,8 @@ async function viewPost(editDraft){
     <label class="f" for="pds">詳細情報<textarea id="pds" maxlength="500" placeholder="例: 初心者〜中級者向け。集合は駐車場入口付近。駐車場あり(1日500円)。参加費は当日現地で現金払い。"></textarea></label>
     <button type="button" id="ai-gen" style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-4px 0 8px">✨ AIで詳細文を生成</button>
     <label class="f" for="pog">主催者名(ニックネーム可)<input id="pog" maxlength="30" autocomplete="nickname" value="${currentUser?esc(currentUser.name):""}"></label>
+    <label class="f" for="ptel">主催者 緊急連絡先（電話番号）<input id="ptel" type="tel" maxlength="20" inputmode="tel" placeholder="例: 090-1234-5678" autocomplete="tel"></label>
+    <p class="note" style="margin:-6px 0 8px;font-size:11px">※ 参加確定者のみに表示されます</p>
     <div class="err" id="perr" role="alert"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn" type="submit" style="flex:1;min-width:160px">この内容で募集する</button>
@@ -954,7 +957,7 @@ async function viewPost(editDraft){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","pcar","pcarseat","pcarpickup","prent","pit","pds","pog"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","pcar","pcarseat","pcarpickup","prent","pit","pds","pog","ptel"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -980,7 +983,7 @@ async function viewPost(editDraft){
       $("pt").value=dr.title||"";$("pty").value=dr.type||TYPES[0];$("par").value=dr.area||"神奈川県";$("ppl").value=dr.place||"";
       $("pmeet").value=dr.meeting_place||"";$("paddr").value=dr.address||"";$("pd").value=dr.date||"";$("ptm").value=dr.time||"07:00";$("pen").value=dr.end||"12:00";
       $("pf2").value=dr.fish||"";$("plv").value=dr.level||LEVELS[0];$("pfee").value=dr.fee!=null?dr.fee:1000;$("pcap").value=dr.cap||6;
-      $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";
+      $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";$("ptel").value=dr.emergency_phone||"";
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
       $("pcar").checked=!!dr.car_ride;$("pcar-detail").style.display=dr.car_ride?"block":"none";
       if(dr.car_ride){$("pcarseat").value=dr.car_seats||3;$("pcarpickup").value=dr.car_pickup||""}
@@ -993,7 +996,7 @@ async function viewPost(editDraft){
     const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
       org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
-      items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",savedAt:new Date().toISOString()};
+      items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",emergency_phone:v("ptel"),savedAt:new Date().toISOString()};
     if(!draft.title){$("perr").textContent="タイトルを入力してから下書き保存してください。";$("pt").focus();return}
     if(_editingDraftIdx>=0){S.drafts[_editingDraftIdx]=draft}else{S.drafts.push(draft)}
     save();
@@ -1080,7 +1083,7 @@ async function viewPost(editDraft){
     $("pmeet").value=p.meeting_place||"";$("paddr").value=p.address||"";
     $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
     $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;
-    $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";
+    $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";$("ptel").value=p.emergency_phone||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("pcar").checked=!!p.car_ride;$("pcar-detail").style.display=p.car_ride?"block":"none";
     if(p.car_ride){$("pcarseat").value=p.car_seats||3;$("pcarpickup").value=p.car_pickup||""}
@@ -1136,7 +1139,8 @@ async function viewPost(editDraft){
     const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。",
-      car_ride:$("pcar").checked,car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):""};
+      car_ride:$("pcar").checked,car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
+      emergency_phone:v("ptel")};
     /* 最終確認モーダル */
     const feeLabel=e.fee>0?"¥"+e.fee.toLocaleString():"無料";
     const accessTags=e.access.length?e.access.map(a=>`<span style="display:inline-block;background:var(--accent);color:var(--accent-fg);padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700;margin:2px 4px 2px 0">${a}</span>`).join(""):`<span style="color:var(--muted)">未選択</span>`;
@@ -1213,6 +1217,7 @@ async function viewPost(editDraft){
           <div style="background:var(--bg);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--line)">
             ${secHead("👤","主催者")}
             ${cVal(esc(e.org),true)}
+            ${e.emergency_phone?`<div style="margin-top:8px">${cLabel("緊急連絡先")}${cVal(esc(e.emergency_phone))}</div>`:""}
           </div>
 
           <div style="background:var(--bg);border-radius:12px;padding:16px;border:1px solid var(--line)">
@@ -1238,7 +1243,7 @@ async function viewPost(editDraft){
         const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,meeting_place:e.meeting_place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
           fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
-          car_ride:e.car_ride,car_seats:e.car_seats,car_pickup:e.car_pickup};
+          car_ride:e.car_ride,car_seats:e.car_seats,car_pickup:e.car_pickup,emergency_phone:e.emergency_phone};
         const {data,error}=await sbInsert('events',row);
         if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
         await loadAllData();
