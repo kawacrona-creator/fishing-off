@@ -890,9 +890,9 @@ function viewEvent(id){
   };
 }
 
-var _pplTimer=null,_pplMap=null,_pplMarker=null;
+var _pplMap=null;
 async function viewPost(editDraft){
-  _pplMap=null;_pplMarker=null;
+  _pplMap=null;
   // 主催者プラン加入チェック
   const subs=await sbGet('subscriptions','user_id=eq.'+currentUser.id+'&status=eq.active&limit=1');
   if(!subs||subs.length===0){
@@ -921,11 +921,18 @@ async function viewPost(editDraft){
     </div>
     <label class="f" for="ppl">釣り場<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設、本牧海釣り施設"></label>
     <label class="f" for="pmeet">集合場所・集合駅<input id="pmeet" maxlength="80" placeholder="例: JR鶴見駅 東口、大黒海釣り施設 入口前"></label>
-    <label class="f" for="paddr">集合場所の住所（入力すると地図が表示されます）<input id="paddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区大黒ふ頭20"></label>
-    <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
-      <div id="pplgmap" style="width:100%;height:300px"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:4px">
+      <label class="f" for="paddr" style="flex:1;margin:0">釣り場の住所・施設名で検索<input id="paddr" maxlength="120" placeholder="郵便番号や施設名, 住所など"></label>
+      <button type="button" id="paddr-search" style="height:42px;padding:0 18px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap">検索</button>
+    </div>
+    <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:0 0 4px">
+      <div id="pplmap-label" style="padding:10px 12px;font-size:14px;font-weight:700;color:#d32f2f;display:none">会場「<span id="pplmap-name"></span>」の位置を地図上の<span style="border:2px solid red;padding:0 4px;margin:0 2px">赤枠</span>に正確に合わせてください</div>
+      <div style="position:relative">
+        <div id="pplgmap" style="width:100%;height:300px"></div>
+        <div id="pplcrosshair" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border:3px solid red;border-radius:4px;pointer-events:none;z-index:1;box-shadow:0 0 0 2px rgba(255,255,255,0.6)"></div>
+      </div>
       <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
-        <span>📌 ピンをドラッグ or 地図クリックで位置を調整</span>
+        <span>🗺️ 地図をドラッグして赤枠の中心に合わせてください</span>
         <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">Googleマップで開く ↗</a>
       </div>
     </div>
@@ -1004,8 +1011,9 @@ async function viewPost(editDraft){
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
       $("pcar").checked=!!dr.car_ride;$("pcar-detail").style.display=dr.car_ride?"block":"none";
       if(dr.car_ride){$("pcarmodel").value=dr.car_model||"";$("pcarseat").value=dr.car_seats||3;$("pcarpickup").value=dr.car_pickup||"";$("pcarpickupaddr").value=dr.car_pickup_addr||"";$("pcarlat").value=dr.car_pickup_lat||"";$("pcarlng").value=dr.car_pickup_lng||"";$("pcartime").value=dr.car_pickup_time||"06:30";$("pcarfee").value=dr.car_fee||0;
-        if(dr.car_pickup_addr&&dr.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
-      if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+        if(dr.car_pickup_lat&&dr.car_pickup_lng)setTimeout(()=>showCarMapAt(parseFloat(dr.car_pickup_lat),parseFloat(dr.car_pickup_lng)),800);
+        else if(dr.car_pickup_addr&&dr.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
+      if(dr.address&&dr.address.length>=2)setTimeout(()=>doPlaceSearch(),500);
     }
   }
   /* 下書き保存ボタン */
@@ -1129,46 +1137,49 @@ async function viewPost(editDraft){
     $("pcar").checked=!!p.car_ride;$("pcar-detail").style.display=p.car_ride?"block":"none";
     if(p.car_ride){$("pcarmodel").value=p.car_model||"";$("pcarseat").value=p.car_seats||3;$("pcarpickup").value=p.car_pickup||"";$("pcarpickupaddr").value=p.car_pickup_addr||"";$("pcarlat").value=p.car_pickup_lat||"";$("pcarlng").value=p.car_pickup_lng||"";$("pcartime").value=p.car_pickup_time||"06:30";$("pcarfee").value=p.car_fee||0;
       if(p.car_pickup_addr)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
-    if(p.address)$("paddr").dispatchEvent(new Event("input"));};
-  /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
+    if(p.address)setTimeout(()=>doPlaceSearch(),500);};
+  /* 集合場所 検索→Google Maps 赤枠方式で位置調整 */
   function updateMapLink(){
     const la=$("plat").value,lo=$("plng").value;
     if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
   }
-  function updateCoords(lat,lng){
-    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();_savePostDraft();
+  function updateCoordsFromCenter(){
+    if(!_pplMap)return;
+    const c=_pplMap.getCenter();
+    $("plat").value=c.lat().toFixed(6);$("plng").value=c.lng().toFixed(6);
+    updateMapLink();_savePostDraft();
   }
   function showMapAt(lat,lng){
     const pos={lat,lng};
     if(!_pplMap){
-      _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
-      _pplMarker=new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
-      _pplMarker.addListener("dragend",()=>{const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng())});
-      _pplMap.addListener("click",(e)=>{_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng())});
+      _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:16,mapTypeControl:true,streetViewControl:false,fullscreenControl:true});
+      _pplMap.addListener("dragend",updateCoordsFromCenter);
+      _pplMap.addListener("zoom_changed",()=>setTimeout(updateCoordsFromCenter,200));
     } else {
       _pplMap.setCenter(pos);
-      _pplMarker.setPosition(pos);
     }
-    updateCoords(lat,lng);
+    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);
+    updateMapLink();_savePostDraft();
     $("pplmap").style.display="block";
+    /* ラベル表示 */
+    const name=$("ppl").value||$("pmeet").value||$("paddr").value||"釣り場";
+    $("pplmap-name").textContent=name;
+    $("pplmap-label").style.display="block";
   }
-  function searchPlace(query){
+  function doPlaceSearch(){
+    const q=$("paddr").value.trim();if(q.length<1)return;
     if(typeof google==="undefined"||!google.maps){console.error("Google Maps API not loaded");return}
-    const geocoder=new google.maps.Geocoder();
-    geocoder.geocode({address:query,region:"jp"},(results,status)=>{
+    const area=$("par").value||"";
+    const query=area?area+" "+q:q;
+    new google.maps.Geocoder().geocode({address:query,region:"jp"},(results,status)=>{
       if(status==="OK"&&results[0]){
         const loc=results[0].geometry.location;
         showMapAt(loc.lat(),loc.lng());
-      } else {console.warn("Geocode failed:",status)}
+      } else {alert("場所が見つかりませんでした。住所や施設名を変えて再検索してください。")}
     });
   }
-  $("paddr").oninput=()=>{clearTimeout(_pplTimer);const q=$("paddr").value.trim();
-    if(q.length<2){$("pplmap").style.display="none";return}
-    _pplTimer=setTimeout(()=>{
-      const area=$("par").value||"";
-      const query=area?area+" "+q:q;
-      searchPlace(query);
-    },1000)};
+  $("paddr-search").onclick=doPlaceSearch;
+  $("paddr").addEventListener("keydown",(e)=>{if(e.key==="Enter"){e.preventDefault();doPlaceSearch()}});
   $("pf").onsubmit=async ev=>{ev.preventDefault();
     const v=id=>$(id).value.trim();
     const miss=[["pt","タイトル"],["ppl","釣り場"],["pd","日付"],["pog","主催者名"]].find(([i])=>!v(i));
