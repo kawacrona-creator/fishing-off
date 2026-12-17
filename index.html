@@ -984,9 +984,11 @@ async function viewPost(editDraft){
       });
       if(d._acc){document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=d._acc.includes(cb.value)})}
       if(d.pcar){$("pcar-detail").style.display="block";
-        if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);}
+        if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng)),800);
+        else if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);}
 
-      if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+      if(d.plat&&d.plng)setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng)),500);
+      else if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }catch(e){}
   /* 下書きから復元 */
