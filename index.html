@@ -1104,7 +1104,7 @@ async function viewPost(editDraft){
     $("pcarmap").style.display="block";
     if(!_carMap){_carMap=new google.maps.Map($("pcarmap-inner"),{zoom:15,center:{lat,lng},mapTypeControl:false,streetViewControl:false});
       _carMarker=new google.maps.Marker({position:{lat,lng},map:_carMap,draggable:true,title:"乗車場所"});
-      _carMarker.addListener("dragend",()=>{const p=_carMarker.getPosition();$("pcarlat").value=p.lat();$("pcarlng").value=p.lng()});
+      _carMarker.addListener("dragend",()=>{const p=_carMarker.getPosition();$("pcarlat").value=p.lat();$("pcarlng").value=p.lng();_savePostDraft()});
     } else {const c={lat,lng};_carMap.setCenter(c);_carMarker.setPosition(c)}
     $("pcarlat").value=lat;$("pcarlng").value=lng;
   }
@@ -1134,7 +1134,7 @@ async function viewPost(editDraft){
     if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
   }
   function updateCoords(lat,lng){
-    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();
+    $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();_savePostDraft();
   }
   function showMapAt(lat,lng){
     const pos={lat,lng};
