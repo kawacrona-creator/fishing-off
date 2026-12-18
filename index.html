@@ -723,6 +723,11 @@ function viewEvent(id){
             </div>
           </div>`}).join("")}</div>`:`<p class="note" style="margin:0">まだ申し込みはありません。</p>`}
       </section>`})():""}
+    ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid var(--warn);background:rgba(255,0,0,0.03)">
+      <h2 style="color:var(--warn)">⚠️ 釣行を削除</h2>
+      <p class="note" style="margin:0 0 12px">この釣行を完全に削除します。削除すると元に戻せません。</p>
+      <button type="button" id="delete-event-btn" data-eid="${e.id}" class="btn" style="background:var(--warn);border-color:var(--warn);color:#fff;width:100%;font-weight:800">この釣行を削除する</button>
+    </section>`:""}
     ${(currentUser&&e.fromDB)?(()=>{
       const isOrg=e.user_id===currentUser.id;
       const hasApplied=(_dbApps[e.id]||[]).some(a=>a.user_id===currentUser.id);
@@ -752,6 +757,26 @@ function viewEvent(id){
       viewEvent(id);
     };
   });
+  /* 釣行削除 */
+  if($("delete-event-btn")){
+    $("delete-event-btn").onclick=async()=>{
+      if(!confirm("本当にこの釣行を削除しますか？\n削除すると元に戻せません。"))return;
+      const eid=$("delete-event-btn").dataset.eid;
+      $("delete-event-btn").disabled=true;$("delete-event-btn").textContent="削除中…";
+      /* Supabase DB から削除 */
+      if(_supabase){
+        const {error}=await sbDelete('events',{id:eid});
+        if(error){alert("削除に失敗しました: "+JSON.stringify(error));$("delete-event-btn").disabled=false;$("delete-event-btn").textContent="この釣行を削除する";return}
+        _dbEvents=_dbEvents.filter(e=>e.id!==eid);
+      }
+      /* ローカルからも削除 */
+      S.posted=S.posted.filter(e=>e.id!==eid);
+      delete S.applied[eid];
+      save();
+      alert("釣行を削除しました。");
+      location.hash="home";
+    };
+  }
   /* イベントメッセージ読み込み・送信 */
   if($("msg-section")&&_supabase){
     (async()=>{
