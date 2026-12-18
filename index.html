@@ -924,11 +924,17 @@ async function viewPost(editDraft){
     <label class="f" for="paddr">集合場所の住所（入力すると地図が表示されます）<input id="paddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区大黒ふ頭20"></label>
     <div id="pplmap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:-4px 0 4px">
       <div id="pplgmap" style="width:100%;height:300px"></div>
-      <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
-        <span>📌 ピンをドラッグ or 地図クリックで位置を調整</span>
-        <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none">Googleマップで開く ↗</a>
+      <div style="padding:8px 10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <span id="pplmap-hint">📌 ピンをドラッグ or 地図クリックで位置を調整</span>
+        <span id="pplmap-fixed" style="display:none;color:var(--ok);font-weight:700">✅ 位置決定済み</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button type="button" id="pplmap-lock" style="padding:6px 16px;background:#d32f2f;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">📍 位置決定</button>
+          <button type="button" id="pplmap-unlock" style="display:none;padding:6px 16px;background:var(--muted);color:#fff;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🔄 位置を再調整</button>
+          <a id="pplmaplink" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;text-decoration:none;font-size:12px">Googleマップで開く ↗</a>
+        </div>
       </div>
     </div>
+    <input type="hidden" id="plat_locked" value="">
     <input type="hidden" id="plat" value="">
     <input type="hidden" id="plng" value="">
     <div class="grid2">
@@ -970,7 +976,7 @@ async function viewPost(editDraft){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcartime","pcarfee","prent","pit","pds","pog","ptel"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -987,7 +993,7 @@ async function viewPost(editDraft){
         if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng)),800);
         else if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);}
 
-      if(d.plat&&d.plng)setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng)),500);
+      if(d.plat&&d.plng)setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng),!!d.plat_locked),500);
       else if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }catch(e){}
@@ -1131,6 +1137,7 @@ async function viewPost(editDraft){
       if(p.car_pickup_addr)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
     if(p.address)$("paddr").dispatchEvent(new Event("input"));};
   /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
+  let _mapLocked=false;
   function updateMapLink(){
     const la=$("plat").value,lo=$("plng").value;
     if(la&&lo)$("pplmaplink").href="https://www.google.com/maps?q="+la+","+lo;
@@ -1138,32 +1145,46 @@ async function viewPost(editDraft){
   function updateCoords(lat,lng){
     $("plat").value=lat.toFixed(6);$("plng").value=lng.toFixed(6);updateMapLink();_savePostDraft();
   }
-  function showMapAt(lat,lng){
+  function setMapLocked(locked){
+    _mapLocked=locked;
+    $("plat_locked").value=locked?"1":"";
+    if(_pplMarker)_pplMarker.setDraggable(!locked);
+    $("pplmap-hint").style.display=locked?"none":"";
+    $("pplmap-fixed").style.display=locked?"":"none";
+    $("pplmap-lock").style.display=locked?"none":"";
+    $("pplmap-unlock").style.display=locked?"":"none";
+    _savePostDraft();
+  }
+  function showMapAt(lat,lng,locked){
     const pos={lat,lng};
     if(!_pplMap){
       _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
       _pplMarker=new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
-      _pplMarker.addListener("dragend",()=>{const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng())});
-      _pplMap.addListener("click",(e)=>{_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng())});
+      _pplMarker.addListener("dragend",()=>{if(!_mapLocked){const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng())}});
+      _pplMap.addListener("click",(e)=>{if(!_mapLocked){_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng())}});
     } else {
       _pplMap.setCenter(pos);
       _pplMarker.setPosition(pos);
     }
     updateCoords(lat,lng);
     $("pplmap").style.display="block";
+    if(locked)setMapLocked(true);
   }
+  $("pplmap-lock").onclick=()=>{setMapLocked(true)};
+  $("pplmap-unlock").onclick=()=>{setMapLocked(false)};
   function searchPlace(query){
     if(typeof google==="undefined"||!google.maps){console.error("Google Maps API not loaded");return}
-    const geocoder=new google.maps.Geocoder();
-    geocoder.geocode({address:query,region:"jp"},(results,status)=>{
+    new google.maps.Geocoder().geocode({address:query,region:"jp"},(results,status)=>{
       if(status==="OK"&&results[0]){
         const loc=results[0].geometry.location;
+        setMapLocked(false);
         showMapAt(loc.lat(),loc.lng());
       } else {console.warn("Geocode failed:",status)}
     });
   }
   $("paddr").oninput=()=>{clearTimeout(_pplTimer);const q=$("paddr").value.trim();
     if(q.length<2){$("pplmap").style.display="none";return}
+    if(_mapLocked)return;/* 位置決定済みなら再検索しない */
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
       const query=area?area+" "+q:q;
