@@ -1532,9 +1532,9 @@ function viewMy(){
   <div class="events">${S.drafts.map((dr,i)=>{
     const savedDate=dr.savedAt?new Date(dr.savedAt):null;
     const savedStr=savedDate?`${savedDate.getMonth()+1}/${savedDate.getDate()} ${String(savedDate.getHours()).padStart(2,"0")}:${String(savedDate.getMinutes()).padStart(2,"0")}`:"";
-    return `<div class="card-wrap"><div class="card" style="cursor:default;position:relative">
+    return `<div class="card-wrap"><div class="card" style="cursor:default;position:relative;display:block">
       <div style="background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:800;padding:2px 10px;border-radius:12px;position:absolute;top:10px;right:10px">下書き</div>
-      <div style="min-width:0;padding:14px 16px">
+      <div style="min-width:0;padding:4px 6px">
         <h3 style="margin:0 0 6px;font-size:16px;font-weight:800">${esc(dr.title||"タイトル未設定")}</h3>
         <div class="meta"><span>${esc(dr.date||"日付未設定")}</span><span>${esc(dr.area||"")} ${esc(dr.place||"")}</span></div>
         <div class="meta"><span>${esc(dr.type||"")}</span><span>${esc(dr.fish||"")}</span></div>
