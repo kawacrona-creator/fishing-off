@@ -1142,7 +1142,7 @@ async function viewPost(editDraft){
     $("pcarlat").value=lat;$("pcarlng").value=lng;
   }
   $("pcarpickupaddr").oninput=()=>{clearTimeout(_carMapTimer);const q=$("pcarpickupaddr").value.trim();
-    if(q.length<2){$("pcarmap").style.display="none";return}
+    if(q.length<2){$("pcarmap").style.display="none";$("pcarlat").value="";$("pcarlng").value="";_savePostDraft();return}
     _carMapTimer=setTimeout(()=>{
       if(typeof google==="undefined"||!google.maps)return;
       new google.maps.Geocoder().geocode({address:q,region:"jp"},(results,status)=>{
@@ -1214,7 +1214,7 @@ async function viewPost(editDraft){
   }
   let _meetTimer=null;
   $("pmeet").oninput=()=>{clearTimeout(_meetTimer);const q=$("pmeet").value.trim();
-    if(q.length<2)return;
+    if(q.length<2){if(!$("paddr").value.trim()){$("pplmap").style.display="none";setMapLocked(false);$("plat").value="";$("plng").value="";$("paddr").value="";_savePostDraft()}return}
     if(_mapLocked)return;
     _meetTimer=setTimeout(()=>{
       const area=$("par").value||"";
@@ -1222,7 +1222,7 @@ async function viewPost(editDraft){
       searchPlace(query,true);
     },1200);};
   $("paddr").oninput=()=>{clearTimeout(_pplTimer);const q=$("paddr").value.trim();
-    if(q.length<2){$("pplmap").style.display="none";return}
+    if(q.length<2){$("pplmap").style.display="none";setMapLocked(false);$("plat").value="";$("plng").value="";_savePostDraft();return}
     if(_mapLocked)return;/* 位置決定済みなら再検索しない */
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
