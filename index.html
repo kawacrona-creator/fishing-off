@@ -1149,10 +1149,10 @@ async function viewPost(editDraft){
     _mapLocked=locked;
     $("plat_locked").value=locked?"1":"";
     if(_pplMarker)_pplMarker.setDraggable(!locked);
-    $("pplmap-hint").style.display=locked?"none":"";
-    $("pplmap-fixed").style.display=locked?"":"none";
-    $("pplmap-lock").style.display=locked?"none":"";
-    $("pplmap-unlock").style.display=locked?"":"none";
+    $("pplmap-hint").style.display=locked?"none":"inline";
+    $("pplmap-fixed").style.display=locked?"inline":"none";
+    $("pplmap-lock").style.display=locked?"none":"inline-block";
+    $("pplmap-unlock").style.display=locked?"inline-block":"none";
     _savePostDraft();
   }
   function showMapAt(lat,lng,locked){
