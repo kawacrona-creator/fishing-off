@@ -937,7 +937,7 @@ async function viewPost(editDraft){
   <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
   <h1 style="font-size:26px;font-weight:900;margin:6px 0 4px">釣り仲間を募集する</h1>
   <p class="note" style="margin:0 0 16px"><span style="color:var(--ok)">✓</span> ${esc(currentUser.name||currentUser.email)} でログイン中</p>
-  ${S.posted.length?`<div class="panel" style="margin-bottom:12px;padding:12px 16px"><label class="f" for="pcopy" style="margin:0">過去の開催からコピー<select id="pcopy"><option value="">選択してください</option>${S.posted.map((p,i)=>`<option value="${i}">${p.date} ${p.title}</option>`).join("")}</select></label></div>`:""}
+  ${(()=>{const _copyLocal=S.posted.map((p,i)=>({key:"local:"+i,label:p.date+" "+p.title}));const _copyDb=currentUser?_dbEvents.filter(e=>e.fromDB&&e.user_id===currentUser.id).map((e,i)=>({key:"db:"+i,label:e.date+" "+e.title})):[];const _copyAll=[..._copyDb,..._copyLocal];return _copyAll.length?`<div class="panel" style="margin-bottom:12px;padding:12px 16px"><label class="f" for="pcopy" style="margin:0">過去の開催からコピー<select id="pcopy"><option value="">選択してください</option>${_copyDb.length?`<optgroup label="Supabase保存済み">${_copyDb.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}${_copyLocal.length?`<optgroup label="ローカル保存">${_copyLocal.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}</select></label></div>`:"";})()}
   <form class="panel form" id="pf" novalidate>
     <label class="f" for="pt">タイトル<input id="pt" maxlength="60" placeholder="例: 大黒で朝のサビキ釣り。初心者歓迎"></label>
     <div class="grid2">
@@ -1150,7 +1150,7 @@ async function viewPost(editDraft){
       });
     },1000)};
   /* ------------------------------------------------------------ */
-  if($("pcopy"))$("pcopy").onchange=()=>{const idx=$("pcopy").value;if(idx==="")return;const p=S.posted[idx];if(!p)return;
+  if($("pcopy"))$("pcopy").onchange=()=>{const v=$("pcopy").value;if(v==="")return;let p;if(v.startsWith("db:")){const idx=parseInt(v.slice(3));const myDb=currentUser?_dbEvents.filter(e=>e.fromDB&&e.user_id===currentUser.id):[];p=myDb[idx]}else if(v.startsWith("local:")){const idx=parseInt(v.slice(6));p=S.posted[idx]}else{p=S.posted[parseInt(v)]}if(!p)return;
     $("pt").value=p.title||"";$("pty").value=p.type||TYPES[0];$("par").value=p.area||"神奈川県";$("ppl").value=p.place||"";
     $("pmeet").value=p.meeting_place||"";$("paddr").value=p.address||"";
     $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
