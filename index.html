@@ -43,7 +43,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBx3puo1gDFcHVYf31ERN8D8Rq8XJJsHPs&language=ja&region=JP"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBx3puo1gDFcHVYf31ERN8D8Rq8XJJsHPs&libraries=places&language=ja&region=JP"></script>
 </head>
 <body>
 <style>
@@ -1144,9 +1144,16 @@ async function viewPost(editDraft){
   $("pcarpickupaddr").oninput=()=>{clearTimeout(_carMapTimer);const q=$("pcarpickupaddr").value.trim();
     if(q.length<2){$("pcarmap").style.display="none";$("pcarlat").value="";$("pcarlng").value="";_savePostDraft();return}
     _carMapTimer=setTimeout(()=>{
-      if(typeof google==="undefined"||!google.maps)return;
-      new google.maps.Geocoder().geocode({address:q,region:"jp"},(results,status)=>{
-        if(status==="OK"&&results[0]){const loc=results[0].geometry.location;showCarMapAt(loc.lat(),loc.lng())}
+      if(typeof google==="undefined"||!google.maps||!google.maps.places)return;
+      const _d=document.createElement("div");
+      new google.maps.places.PlacesService(_d).textSearch({query:q,region:"jp",language:"ja"},(results,status)=>{
+        if(status===google.maps.places.PlacesServiceStatus.OK&&results[0]){
+          const loc=results[0].geometry.location;showCarMapAt(loc.lat(),loc.lng());
+        } else {
+          new google.maps.Geocoder().geocode({address:q,region:"jp"},(r,s)=>{
+            if(s==="OK"&&r[0]){const loc=r[0].geometry.location;showCarMapAt(loc.lat(),loc.lng())}
+          });
+        }
       });
     },1000)};
   /* ------------------------------------------------------------ */
@@ -1199,17 +1206,36 @@ async function viewPost(editDraft){
   $("pplmap-unlock").onclick=()=>{setMapLocked(false)};
   function searchPlace(query,fillAddr){
     if(typeof google==="undefined"||!google.maps){console.error("Google Maps API not loaded");return}
-    new google.maps.Geocoder().geocode({address:query,region:"jp"},(results,status)=>{
-      if(status==="OK"&&results[0]){
-        const loc=results[0].geometry.location;
+    if(!google.maps.places){console.error("Places library not loaded");return}
+    /* Places Text Search → 駅名・施設名の精度が高い */
+    const _tmpDiv=document.createElement("div");
+    const svc=new google.maps.places.PlacesService(_tmpDiv);
+    svc.textSearch({query:query,region:"jp",language:"ja"},(results,status)=>{
+      if(status===google.maps.places.PlacesServiceStatus.OK&&results[0]){
+        const place=results[0];
+        const loc=place.geometry.location;
         setMapLocked(false);
         showMapAt(loc.lat(),loc.lng());
-        if(fillAddr&&results[0].formatted_address){
-          let addr=results[0].formatted_address.replace(/^日本、?\s*/,"");
+        if(fillAddr&&place.formatted_address){
+          let addr=place.formatted_address.replace(/^日本、?\s*/,"");
           $("paddr").value=addr;
           _savePostDraft();
         }
-      } else {console.warn("Geocode failed:",status)}
+      } else {
+        /* フォールバック: Geocoder */
+        new google.maps.Geocoder().geocode({address:query,region:"jp"},(gResults,gStatus)=>{
+          if(gStatus==="OK"&&gResults[0]){
+            const loc=gResults[0].geometry.location;
+            setMapLocked(false);
+            showMapAt(loc.lat(),loc.lng());
+            if(fillAddr&&gResults[0].formatted_address){
+              let addr=gResults[0].formatted_address.replace(/^日本、?\s*/,"");
+              $("paddr").value=addr;
+              _savePostDraft();
+            }
+          } else {console.warn("Search failed:",status,gStatus)}
+        });
+      }
     });
   }
   let _meetTimer=null;
