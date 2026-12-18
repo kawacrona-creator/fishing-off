@@ -1197,23 +1197,37 @@ async function viewPost(editDraft){
   }
   $("pplmap-lock").onclick=()=>{setMapLocked(true)};
   $("pplmap-unlock").onclick=()=>{setMapLocked(false)};
-  function searchPlace(query){
+  function searchPlace(query,fillAddr){
     if(typeof google==="undefined"||!google.maps){console.error("Google Maps API not loaded");return}
     new google.maps.Geocoder().geocode({address:query,region:"jp"},(results,status)=>{
       if(status==="OK"&&results[0]){
         const loc=results[0].geometry.location;
         setMapLocked(false);
         showMapAt(loc.lat(),loc.lng());
+        if(fillAddr&&results[0].formatted_address){
+          let addr=results[0].formatted_address.replace(/^日本、?\s*/,"");
+          $("paddr").value=addr;
+          _savePostDraft();
+        }
       } else {console.warn("Geocode failed:",status)}
     });
   }
+  let _meetTimer=null;
+  $("pmeet").oninput=()=>{clearTimeout(_meetTimer);const q=$("pmeet").value.trim();
+    if(q.length<2)return;
+    if(_mapLocked)return;
+    _meetTimer=setTimeout(()=>{
+      const area=$("par").value||"";
+      const query=area?area+" "+q:q;
+      searchPlace(query,true);
+    },1200);};
   $("paddr").oninput=()=>{clearTimeout(_pplTimer);const q=$("paddr").value.trim();
     if(q.length<2){$("pplmap").style.display="none";return}
     if(_mapLocked)return;/* 位置決定済みなら再検索しない */
     _pplTimer=setTimeout(()=>{
       const area=$("par").value||"";
       const query=area?area+" "+q:q;
-      searchPlace(query);
+      searchPlace(query,false);
     },1000)};
   $("pf").onsubmit=async ev=>{ev.preventDefault();
     const v=id=>$(id).value.trim();
