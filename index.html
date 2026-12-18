@@ -1015,10 +1015,13 @@ async function viewPost(editDraft){
       });
       if(d._acc){document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=d._acc.includes(cb.value)})}
       if(d.pcar){$("pcar-detail").style.display="block";
-        if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng)),800);
-        else if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);}
+        if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2){
+          if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng)),800);
+          else setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);
+        }else{$("pcarmap").style.display="none"}}
 
-      if(d.plat&&d.plng)setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng),!!d.plat_locked),500);
+      if(d.plat&&d.plng&&(d.paddr||d.pmeet))setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng),!!d.plat_locked),500);
+      else{$("pplmap").style.display="none"}
       else if(d.paddr&&d.paddr.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }catch(e){}
@@ -1159,7 +1162,8 @@ async function viewPost(editDraft){
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("pcar").checked=!!p.car_ride;$("pcar-detail").style.display=p.car_ride?"block":"none";
     if(p.car_ride){$("pcarmodel").value=p.car_model||"";$("pcarseat").value=p.car_seats||3;$("pcarpickup").value=p.car_pickup||"";$("pcarpickupaddr").value=p.car_pickup_addr||"";$("pcarlat").value=p.car_pickup_lat||"";$("pcarlng").value=p.car_pickup_lng||"";$("pcartime").value=p.car_pickup_time||"06:30";$("pcarfee").value=p.car_fee||0;
-      if(p.car_pickup_addr)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
+      if(p.car_pickup_addr)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);
+      else{$("pcarmap").style.display="none";$("pcarlat").value="";$("pcarlng").value=""}}
     if(p.address)$("paddr").dispatchEvent(new Event("input"));};
   /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
   let _mapLocked=false;
