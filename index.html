@@ -452,7 +452,7 @@ async function loadEvents(){
       mapUrl:r.map_url||"", date:r.date, time:r.time, end:r.end_time||"",
       fish:r.fish||"", level:r.level, fee:r.fee||0, cap:r.cap||6, joined:0,
       org:r.org, rental:!!r.rental, access:r.access||[], items:r.items||"特になし",
-      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", deadline_date:r.deadline_date||"", deadline_time:r.deadline_time||"", paused:!!r.paused, fromDB:true
+      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_date:r.car_pickup_date||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", deadline_date:r.deadline_date||"", deadline_time:r.deadline_time||"", paused:!!r.paused, fromDB:true
     }));
   }catch(e){console.error("events取得例外:",e)}
 }
@@ -663,7 +663,7 @@ function viewEvent(id){
         <dt>参加費</dt><dd>${yen(e.fee)}${e.type==="船釣り"?"(乗船料の目安)":""}</dd>
         <dt>レンタル</dt><dd>${e.rental?"竿・仕掛けの貸し出しあり":"貸し出しなし(各自で用意)"}</dd>
         <dt>持ち物</dt><dd>${esc(e.items)}</dd>
-        ${e.car_ride?`<dt>🚗 同乗</dt><dd>主催者の車で同乗OK（${e.car_seats}人まで）${e.car_model?`<br>車種: ${esc(e.car_model)}`:""} ${e.car_fee>0?`<br>同乗料金: ¥${e.car_fee.toLocaleString()}`:"<br>同乗料金: 無料"} ${e.car_pickup?`<br>乗車場所: ${esc(e.car_pickup)}`:""} ${e.car_pickup_time?`<br>乗車集合時間: ${esc(e.car_pickup_time)}`:""}</dd>`:""}
+        ${e.car_ride?`<dt>🚗 同乗</dt><dd>主催者の車で同乗OK（${e.car_seats}人まで）${e.car_model?`<br>車種: ${esc(e.car_model)}`:""} ${e.car_fee>0?`<br>同乗料金: ¥${e.car_fee.toLocaleString()}`:"<br>同乗料金: 無料"} ${e.car_pickup?`<br>乗車場所: ${esc(e.car_pickup)}`:""} ${e.car_pickup_date?`<br>乗車日: ${esc(e.car_pickup_date)}`:""}${e.car_pickup_time?`<br>乗車集合時間: ${esc(e.car_pickup_time)}`:""}</dd>`:""}
         <dt>定員</dt><dd>${e.cap}名(現在${e.joined}名${left>0?`、残り${left}名`:"、満員"})</dd>
       </dl>
       ${spotsHtml(e)}
@@ -675,7 +675,7 @@ function viewEvent(id){
     </section>
     ${e.car_ride&&e.car_pickup?`<section class="panel"><h2>🚗 乗車場所</h2>
       <div class="maprow"><div class="pin" aria-hidden="true" style="color:#e67e22"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
-      <div style="min-width:0"><b>${esc(e.car_pickup)}</b>${e.car_pickup_addr?`<div style="font-size:13px;color:var(--fg);margin-top:2px">📍 ${esc(e.car_pickup_addr)}</div>`:""} ${e.car_pickup_time?`<div style="font-size:14px;font-weight:700;margin-top:4px">⏰ ${esc(e.car_pickup_time)} 集合</div>`:""}<div class="note">同乗可能人数: ${e.car_seats}名まで</div>${e.car_fee>0?`<div style="font-size:14px;font-weight:700;margin-top:4px;color:#e67e22">💰 同乗料金: ¥${e.car_fee.toLocaleString()}</div>`:`<div style="font-size:13px;margin-top:4px;color:var(--ok)">💰 同乗料金: 無料</div>`}</div></div>
+      <div style="min-width:0"><b>${esc(e.car_pickup)}</b>${e.car_pickup_addr?`<div style="font-size:13px;color:var(--fg);margin-top:2px">📍 ${esc(e.car_pickup_addr)}</div>`:""} ${e.car_pickup_date?`<div style="font-size:14px;font-weight:700;margin-top:4px">📅 ${esc(e.car_pickup_date)}</div>`:""}${e.car_pickup_time?`<div style="font-size:14px;font-weight:700;margin-top:4px">⏰ ${esc(e.car_pickup_time)} 集合</div>`:""}<div class="note">同乗可能人数: ${e.car_seats}名まで</div>${e.car_fee>0?`<div style="font-size:14px;font-weight:700;margin-top:4px;color:#e67e22">💰 同乗料金: ¥${e.car_fee.toLocaleString()}</div>`:`<div style="font-size:13px;margin-top:4px;color:var(--ok)">💰 同乗料金: 無料</div>`}</div></div>
       ${e.car_pickup_lat&&e.car_pickup_lng?`<a class="btn" style="margin-top:12px" href="https://www.google.com/maps?q=${e.car_pickup_lat},${e.car_pickup_lng}" target="_blank" rel="noopener noreferrer">乗車場所の地図を開く</a>`
        :e.car_pickup?`<a class="btn" style="margin-top:12px" href="https://www.google.com/maps/search/${encodeURIComponent(e.car_pickup)}" target="_blank" rel="noopener noreferrer">乗車場所の地図を開く</a>`:""}
     </section>`:""}
@@ -1018,6 +1018,7 @@ async function viewPost(editDraft){
       <label class="f" for="pcarpickupaddr">乗車場所の住所（入力すると地図が表示されます）<input id="pcarpickupaddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区鶴見中央1丁目"></label>
       <div id="pcarmap" style="display:none;border-radius:10px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)"><div id="pcarmap-inner" style="width:100%;height:220px"></div></div>
       <input type="hidden" id="pcarlat"><input type="hidden" id="pcarlng">
+      <label class="f" for="pcardate">乗車日<input id="pcardate" type="date" min="${iso}"></label>
       <label class="f" for="pcartime">乗車集合時間<input id="pcartime" type="time" value="06:30"></label>
       <label class="f" for="pcarfee">同乗料金(円、0で無料)<input id="pcarfee" type="number" min="0" step="100" value="0" inputmode="numeric" style="max-width:160px"></label>
       <p class="note" style="margin:4px 0 4px;font-size:11px">※ ガソリン代・高速代の割り勘など</p>
@@ -1037,7 +1038,7 @@ async function viewPost(editDraft){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -1070,7 +1071,7 @@ async function viewPost(editDraft){
       $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";$("ptel").value=dr.emergency_phone||"";
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
       $("pcar").checked=!!dr.car_ride;$("pcar-detail").style.display=dr.car_ride?"block":"none";
-      if(dr.car_ride){$("pcarmodel").value=dr.car_model||"";$("pcarseat").value=dr.car_seats||3;$("pcarpickup").value=dr.car_pickup||"";$("pcarpickupaddr").value=dr.car_pickup_addr||"";$("pcarlat").value=dr.car_pickup_lat||"";$("pcarlng").value=dr.car_pickup_lng||"";$("pcartime").value=dr.car_pickup_time||"06:30";$("pcarfee").value=dr.car_fee||0;
+      if(dr.car_ride){$("pcarmodel").value=dr.car_model||"";$("pcarseat").value=dr.car_seats||3;$("pcarpickup").value=dr.car_pickup||"";$("pcarpickupaddr").value=dr.car_pickup_addr||"";$("pcarlat").value=dr.car_pickup_lat||"";$("pcarlng").value=dr.car_pickup_lng||"";$("pcardate").value=dr.car_pickup_date||"";$("pcartime").value=dr.car_pickup_time||"06:30";$("pcarfee").value=dr.car_fee||0;
         if(dr.car_pickup_addr&&dr.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
       if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
@@ -1082,7 +1083,7 @@ async function viewPost(editDraft){
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
       org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
       items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
-      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
+      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
       car_fee:$("pcar").checked?Math.max(0,parseInt(v("pcarfee"))||0):0,emergency_phone:v("ptel"),savedAt:new Date().toISOString()};
     if(!draft.title){$("perr").textContent="タイトルを入力してから下書き保存してください。";$("pt").focus();return}
     if(_editingDraftIdx>=0){S.drafts[_editingDraftIdx]=draft}else{S.drafts.push(draft)}
@@ -1202,7 +1203,7 @@ async function viewPost(editDraft){
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";$("ptel").value=p.emergency_phone||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("pcar").checked=!!p.car_ride;$("pcar-detail").style.display=p.car_ride?"block":"none";
-    if(p.car_ride){$("pcarmodel").value=p.car_model||"";$("pcarseat").value=p.car_seats||3;$("pcarpickup").value=p.car_pickup||"";$("pcarpickupaddr").value=p.car_pickup_addr||"";$("pcarlat").value=p.car_pickup_lat||"";$("pcarlng").value=p.car_pickup_lng||"";$("pcartime").value=p.car_pickup_time||"06:30";$("pcarfee").value=p.car_fee||0;
+    if(p.car_ride){$("pcarmodel").value=p.car_model||"";$("pcarseat").value=p.car_seats||3;$("pcarpickup").value=p.car_pickup||"";$("pcarpickupaddr").value=p.car_pickup_addr||"";$("pcarlat").value=p.car_pickup_lat||"";$("pcarlng").value=p.car_pickup_lng||"";$("pcardate").value=p.car_pickup_date||"";$("pcartime").value=p.car_pickup_time||"06:30";$("pcarfee").value=p.car_fee||0;
       if(p.car_pickup_addr)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
     if(p.address)$("paddr").dispatchEvent(new Event("input"));};
   /* 集合場所入力→Google Maps で場所検索＋ピンドラッグ調整 */
@@ -1305,7 +1306,7 @@ async function viewPost(editDraft){
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。",
       car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
-      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
+      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
       car_fee:$("pcar").checked?Math.max(0,parseInt(v("pcarfee"))||0):0,emergency_phone:v("ptel")};
     /* 最終確認モーダル */
     const feeLabel=e.fee>0?"¥"+e.fee.toLocaleString():"無料";
@@ -1380,6 +1381,7 @@ async function viewPost(editDraft){
               <div style="display:inline-flex;align-items:center;gap:4px;color:var(--ok);font-weight:800;font-size:15px">✓ OK（${e.car_seats}人まで）</div>
               ${e.car_model?`<div style="margin-top:6px">${cLabel("車種")}${cVal(esc(e.car_model))}</div>`:""}
               ${e.car_pickup?`<div style="margin-top:6px">${cLabel("乗車場所")}${cVal(esc(e.car_pickup))}</div>`:""}
+              ${e.car_pickup_date?`<div style="margin-top:6px">${cLabel("乗車日")}${cVal(esc(e.car_pickup_date))}</div>`:""}
               ${e.car_pickup_time?`<div style="margin-top:6px">${cLabel("乗車集合時間")}${cVal(esc(e.car_pickup_time))}</div>`:""}
               ${e.car_pickup_addr?`<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;background:var(--ok);color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700">✓ 乗車場所の地図設定済み</div>`:""}
               <div style="margin-top:6px">${cLabel("同乗料金")}${cVal(e.car_fee>0?`¥${e.car_fee.toLocaleString()}`:"無料")}</div>
@@ -1415,7 +1417,7 @@ async function viewPost(editDraft){
         const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,meeting_place:e.meeting_place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
           fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
-          car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone,deadline_date:e.deadline_date||null,deadline_time:e.deadline_time||null};
+          car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_date:e.car_pickup_date||null,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone,deadline_date:e.deadline_date||null,deadline_time:e.deadline_time||null};
         const {data,error}=await sbInsert('events',row);
         if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
         await loadAllData();
