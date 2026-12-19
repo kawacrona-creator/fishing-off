@@ -970,6 +970,8 @@ async function viewPost(editDraft){
       <label class="f" for="pty">釣り方<select id="pty">${opt(TYPES)}</select></label>
       <label class="f" for="par">都道府県<select id="par">${areaOptions("神奈川県",false)}</select></label>
     </div>
+    <div style="background:#e8f5e9;border-left:4px solid #4caf50;border-radius:0 10px 10px 0;padding:14px 16px;margin:8px 0">
+      <div style="font-size:13px;font-weight:800;color:#2e7d32;margin-bottom:10px">📍 釣り場・集合場所</div>
     <label class="f" for="ppl">釣り場<input id="ppl" maxlength="80" placeholder="例: 大黒海釣り施設、本牧海釣り施設"></label>
     <label class="f" for="pmeet">集合場所・集合駅<input id="pmeet" maxlength="80" placeholder="例: JR鶴見駅 東口、大黒海釣り施設 入口前"></label>
     <label class="f" for="paddr">集合場所の住所（入力すると地図が表示されます）<input id="paddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区大黒ふ頭20"></label>
@@ -988,6 +990,7 @@ async function viewPost(editDraft){
     <input type="hidden" id="plat_locked" value="">
     <input type="hidden" id="plat" value="">
     <input type="hidden" id="plng" value="">
+    </div>
     <div class="grid2">
       <label class="f" for="pd">日付<input id="pd" type="date" min="${iso}"></label>
       <label class="f" for="ptm">集合時間<input id="ptm" type="time" value="07:00"></label>
@@ -1005,7 +1008,9 @@ async function viewPost(editDraft){
     </div>
     <fieldset style="border:0;padding:0;margin:0;min-width:0"><legend class="f" style="padding:0;margin-bottom:6px">集合手段(参加者が使える行き方、複数選択可)</legend>
       <div class="chips">${TRANSPORT.map((t,i)=>`<label class="toggle" for="pa${i}"><input id="pa${i}" type="checkbox" name="acc" value="${t}" ${t==="電車"?"checked":""}>${t}</label>`).join("")}</div></fieldset>
-    <label class="toggle" for="pcar"><input id="pcar" type="checkbox">🚗 主催者の車で同乗OK</label>
+    <div style="background:#fff3e0;border-left:4px solid #ff9800;border-radius:0 10px 10px 0;padding:14px 16px;margin:8px 0">
+      <div style="font-size:13px;font-weight:800;color:#e65100;margin-bottom:10px">🚗 主催者の車で同乗</div>
+    <label class="toggle" for="pcar"><input id="pcar" type="checkbox">同乗OK</label>
     <div id="pcar-detail" style="display:none;padding:0 0 8px 28px">
       <label class="f" for="pcarmodel">車種<input id="pcarmodel" maxlength="40" placeholder="例: トヨタ ハイエース、日産 セレナ"></label>
       <label class="f" for="pcarseat">同乗可能人数<input id="pcarseat" type="number" min="1" max="10" value="3" inputmode="numeric" style="max-width:120px"></label>
@@ -1016,6 +1021,7 @@ async function viewPost(editDraft){
       <label class="f" for="pcartime">乗車集合時間<input id="pcartime" type="time" value="06:30"></label>
       <label class="f" for="pcarfee">同乗料金(円、0で無料)<input id="pcarfee" type="number" min="0" step="100" value="0" inputmode="numeric" style="max-width:160px"></label>
       <p class="note" style="margin:4px 0 4px;font-size:11px">※ ガソリン代・高速代の割り勘など</p>
+    </div>
     </div>
     <label class="toggle" for="prent"><input id="prent" type="checkbox">竿・仕掛けの貸し出しあり</label>
     <label class="f" for="pit">持ち物<input id="pit" maxlength="120" placeholder="例: 防寒着、クーラーボックス、帽子"></label>
