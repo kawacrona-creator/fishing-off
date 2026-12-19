@@ -452,7 +452,7 @@ async function loadEvents(){
       mapUrl:r.map_url||"", date:r.date, time:r.time, end:r.end_time||"",
       fish:r.fish||"", level:r.level, fee:r.fee||0, cap:r.cap||6, joined:0,
       org:r.org, rental:!!r.rental, access:r.access||[], items:r.items||"特になし",
-      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", paused:!!r.paused, fromDB:true
+      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", deadline_date:r.deadline_date||"", deadline_time:r.deadline_time||"", paused:!!r.paused, fromDB:true
     }));
   }catch(e){console.error("events取得例外:",e)}
 }
@@ -532,6 +532,7 @@ function card(e){
     <div class="meta"><span>${esc(e.time)}集合</span><span>${esc(e.area?e.area+" / ":"")}${esc(e.place)}</span></div>
     <div class="meta"><span>対象: ${esc(e.fish||"指定なし")}</span><span>参加費 ${yen(e.fee)}</span></div>
     <div class="meta"><span>集合手段: ${e.access.length?e.access.map(esc).join("・"):"指定なし"}</span>${e.car_ride?'<span>🚗 同乗OK</span>':""}</div>
+    ${e.deadline_date?`<div class="meta"><span>⏰ 締切: ${esc(e.deadline_date)} ${esc(e.deadline_time||"23:59")}${new Date()>new Date(e.deadline_date+"T"+(e.deadline_time||"23:59"))?' <span style="color:var(--warn);font-weight:700">締切済</span>':""}</span></div>`:""}
     ${spotsHtml(e)}</div></a>${showDm?`<a href="${currentUser?`#dm-${e.user_id}`:"#login"}" class="card-dm" title="主催者にメッセージを送る">💬</a>`:""}</div>`}
 
 /* ---------- views ---------- */
@@ -653,6 +654,7 @@ function viewEvent(id){
     <section class="panel"><h2>釣行の概要</h2>
       <dl class="kv">
         <dt>日時</dt><dd>${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]}) ${esc(e.time)}集合 / ${esc(e.end||"")}ごろ解散</dd>
+        ${e.deadline_date?(()=>{const dd=pd(e.deadline_date);const now=new Date();const dlFull=new Date(e.deadline_date+"T"+(e.deadline_time||"23:59"));const expired=now>dlFull;return `<dt>募集締め切り</dt><dd>${dd.getFullYear()}年${dd.getMonth()+1}月${dd.getDate()}日(${WD[dd.getDay()]}) ${esc(e.deadline_time||"23:59")}${expired?' <span style="color:var(--warn);font-weight:700">（締め切り済み）</span>':""}</dd>`})():""}
         <dt>釣り場</dt><dd>${esc(e.place)}</dd>
         ${e.meeting_place?`<dt>集合場所</dt><dd>${esc(e.meeting_place)}</dd>`:""}
         <dt>都道府県</dt><dd>${esc(e.area||"未設定")}</dd>
@@ -992,6 +994,10 @@ async function viewPost(editDraft){
       <label class="f" for="pen">解散予定<input id="pen" type="time" value="12:00"></label>
     </div>
     <div class="grid2">
+      <label class="f" for="pdl_date">募集締め切り日<input id="pdl_date" type="date" min="${iso}"></label>
+      <label class="f" for="pdl_time">締め切り時間<input id="pdl_time" type="time" value="23:59"></label>
+    </div>
+    <div class="grid2">
       <label class="f" for="pf2">対象魚<input id="pf2" maxlength="40" placeholder="例: アジ、イワシ"></label>
       <label class="f" for="plv">レベル<select id="plv">${opt(LEVELS)}</select></label>
       <label class="f" for="pfee">参加費(円、0で無料)<input id="pfee" type="number" min="0" step="100" value="1000" inputmode="numeric"></label>
@@ -1025,7 +1031,7 @@ async function viewPost(editDraft){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -1053,7 +1059,7 @@ async function viewPost(editDraft){
     if(dr){
       _editingDraftIdx=editDraft;
       $("pt").value=dr.title||"";$("pty").value=dr.type||TYPES[0];$("par").value=dr.area||"神奈川県";$("ppl").value=dr.place||"";
-      $("pmeet").value=dr.meeting_place||"";$("paddr").value=dr.address||"";$("pd").value=dr.date||"";$("ptm").value=dr.time||"07:00";$("pen").value=dr.end||"12:00";
+      $("pmeet").value=dr.meeting_place||"";$("paddr").value=dr.address||"";$("pd").value=dr.date||"";$("ptm").value=dr.time||"07:00";$("pen").value=dr.end||"12:00";$("pdl_date").value=dr.deadline_date||"";$("pdl_time").value=dr.deadline_time||"23:59";
       $("pf2").value=dr.fish||"";$("plv").value=dr.level||LEVELS[0];$("pfee").value=dr.fee!=null?dr.fee:1000;$("pcap").value=dr.cap||6;
       $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";$("ptel").value=dr.emergency_phone||"";
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
@@ -1066,7 +1072,7 @@ async function viewPost(editDraft){
   /* 下書き保存ボタン */
   $("save-draft").onclick=()=>{
     const v=id=>$(id).value.trim();
-    const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
+    const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),deadline_date:v("pdl_date"),deadline_time:v("pdl_time"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
       org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
       items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
@@ -1185,6 +1191,7 @@ async function viewPost(editDraft){
     $("pt").value=p.title||"";$("pty").value=p.type||TYPES[0];$("par").value=p.area||"神奈川県";$("ppl").value=p.place||"";
     $("pmeet").value=p.meeting_place||"";$("paddr").value=p.address||"";
     $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
+    $("pdl_date").value=p.deadline_date||"";$("pdl_time").value=p.deadline_time||"23:59";
     $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";$("ptel").value=p.emergency_phone||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
@@ -1288,7 +1295,7 @@ async function viewPost(editDraft){
     let mp="";
     if($("plat").value&&$("plng").value){mp="https://www.google.com/maps?q="+$("plat").value+","+$("plng").value}
     else{const area=v("par");mp="https://www.google.com/maps/search/"+encodeURIComponent((area?area+" ":"")+v("ppl"))}
-    const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),
+    const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),deadline_date:v("pdl_date"),deadline_time:v("pdl_time"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。",
       car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
@@ -1298,6 +1305,7 @@ async function viewPost(editDraft){
     const feeLabel=e.fee>0?"¥"+e.fee.toLocaleString():"無料";
     const accessTags=e.access.length?e.access.map(a=>`<span style="display:inline-block;background:var(--accent);color:var(--accent-fg);padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700;margin:2px 4px 2px 0">${a}</span>`).join(""):`<span style="color:var(--muted)">未選択</span>`;
     const timeStr=e.time?(e.time+(e.end?" 〜 "+e.end:"")):"未設定";
+    const dlStr=e.deadline_date?(()=>{const dd=pd(e.deadline_date);return `${dd.getFullYear()}/${dd.getMonth()+1}/${dd.getDate()} ${e.deadline_time||"23:59"}`})():"";
     const cLabel=(t)=>`<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">${t}</div>`;
     const cVal=(t,big)=>`<div style="font-size:${big?'20':'15'}px;font-weight:${big?'800':'600'};color:var(--fg);word-break:break-word">${t}</div>`;
     const secHead=(icon,t)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--accent);font-size:14px">${icon}</span><span style="font-size:13px;font-weight:800;color:var(--fg);letter-spacing:0.5px">${t}</span></div>`;
@@ -1330,6 +1338,7 @@ async function viewPost(editDraft){
               <div>${cLabel("日付")}${cVal(esc(e.date),true)}</div>
               <div>${cLabel("時間")}${cVal(esc(timeStr),true)}</div>
             </div>
+            ${dlStr?`<div style="margin-top:10px">${cLabel("募集締め切り")}${cVal("⏰ "+esc(dlStr))}</div>`:""}
           </div>
 
           <div style="background:var(--bg);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--line)">
@@ -1400,7 +1409,7 @@ async function viewPost(editDraft){
         const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,meeting_place:e.meeting_place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
           fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
-          car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone};
+          car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone,deadline_date:e.deadline_date||null,deadline_time:e.deadline_time||null};
         const {data,error}=await sbInsert('events',row);
         if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
         await loadAllData();
