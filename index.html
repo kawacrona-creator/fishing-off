@@ -452,7 +452,7 @@ async function loadEvents(){
       mapUrl:r.map_url||"", date:r.date, time:r.time, end:r.end_time||"",
       fish:r.fish||"", level:r.level, fee:r.fee||0, cap:r.cap||6, joined:0,
       org:r.org, rental:!!r.rental, access:r.access||[], items:r.items||"特になし",
-      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", fromDB:true
+      desc:r.description||"", car_ride:!!r.car_ride, car_model:r.car_model||"", car_seats:r.car_seats||0, car_pickup:r.car_pickup||"", car_pickup_addr:r.car_pickup_addr||"", car_pickup_lat:r.car_pickup_lat||"", car_pickup_lng:r.car_pickup_lng||"", car_pickup_time:r.car_pickup_time||"", car_fee:r.car_fee||0, emergency_phone:r.emergency_phone||"", paused:!!r.paused, fromDB:true
     }));
   }catch(e){console.error("events取得例外:",e)}
 }
@@ -527,7 +527,7 @@ function spotsHtml(e){const left=e.cap-e.joined;
 function card(e){
   const showDm=e.fromDB&&e.user_id&&(!currentUser||e.user_id!==currentUser.id);
   return `<div class="card-wrap"><a class="card" href="#event-${esc(e.id)}">${dateBlock(e)}<div style="min-width:0">
-    <div class="badges"><span class="badge">${esc(e.type)}</span><span class="badge lv">${esc(e.level)}</span>${e.id[0]==="s"?'<span class="sample">サンプル</span>':""}</div>
+    <div class="badges"><span class="badge">${esc(e.type)}</span><span class="badge lv">${esc(e.level)}</span>${e.paused?'<span class="badge" style="background:var(--warn);color:#fff">一時停止中</span>':""}${e.id[0]==="s"?'<span class="sample">サンプル</span>':""}</div>
     <h3>${esc(e.title)}</h3>
     <div class="meta"><span>${esc(e.time)}集合</span><span>${esc(e.area?e.area+" / ":"")}${esc(e.place)}</span></div>
     <div class="meta"><span>対象: ${esc(e.fish||"指定なし")}</span><span>参加費 ${yen(e.fee)}</span></div>
@@ -647,7 +647,7 @@ function viewEvent(id){
   <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
   <div class="detail">
     <div>
-      <div class="badges"><span class="badge">${esc(e.type)}</span><span class="badge lv">${esc(e.level)}</span>${e.id[0]==="s"?'<span class="sample">サンプル</span>':""}</div>
+      <div class="badges"><span class="badge">${esc(e.type)}</span><span class="badge lv">${esc(e.level)}</span>${e.paused?'<span class="badge" style="background:var(--warn);color:#fff">一時停止中</span>':""}${e.id[0]==="s"?'<span class="sample">サンプル</span>':""}</div>
       <h1>${esc(e.title)}</h1>
     </div>
     <section class="panel"><h2>釣行の概要</h2>
@@ -698,6 +698,7 @@ function viewEvent(id){
     </section>
     <section class="panel ${mine.length?"ok":""}" id="apply">
       ${mine.length?`<h2>参加希望を保存しました</h2><p style="margin:0">${esc(mine[mine.length-1].name)}さんの参加希望をこのブラウザに保存しました。試作版のため、主催者への通知は行われません。</p>`
+      :e.paused?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">⏸ この釣行は現在募集を一時停止中です。</p>`
       :(currentUser&&e.user_id&&isBlocked(e.user_id,currentUser.id))?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">この主催者の釣行には申し込みできません。</p>`
       :left<=0?`<h2>参加を希望する</h2><p style="margin:0" class="note">この釣行は満員です。</p>`
       :`<h2>参加を希望する</h2>
@@ -723,6 +724,11 @@ function viewEvent(id){
             </div>
           </div>`}).join("")}</div>`:`<p class="note" style="margin:0">まだ申し込みはありません。</p>`}
       </section>`})():""}
+    ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid ${e.paused?"var(--ok)":"#e67e22"};background:${e.paused?"rgba(0,128,0,0.03)":"rgba(230,126,34,0.03)"}">
+      <h2 style="color:${e.paused?"var(--ok)":"#e67e22"}">${e.paused?"▶️ 募集を再開":"⏸ 募集を一時停止"}</h2>
+      <p class="note" style="margin:0 0 12px">${e.paused?"一時停止を解除して、参加者の募集を再開します。":"募集を一時停止します。参加者は申し込みできなくなりますが、釣行は削除されません。"}</p>
+      <button type="button" id="pause-event-btn" data-eid="${e.id}" data-paused="${e.paused?1:0}" class="btn" style="background:${e.paused?"var(--ok)":"#e67e22"};border-color:${e.paused?"var(--ok)":"#e67e22"};color:#fff;width:100%;font-weight:800">${e.paused?"募集を再開する":"募集を一時停止する"}</button>
+    </section>`:""}
     ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid var(--warn);background:rgba(255,0,0,0.03)">
       <h2 style="color:var(--warn)">⚠️ 釣行を削除</h2>
       <p class="note" style="margin:0 0 12px">この釣行を完全に削除します。削除すると元に戻せません。</p>
@@ -757,6 +763,24 @@ function viewEvent(id){
       viewEvent(id);
     };
   });
+  /* 募集一時停止/再開 */
+  if($("pause-event-btn")){
+    $("pause-event-btn").onclick=async()=>{
+      const btn=$("pause-event-btn");
+      const eid=btn.dataset.eid;
+      const isPaused=btn.dataset.paused==="1";
+      const newState=!isPaused;
+      const msg=newState?"募集を一時停止しますか？":"募集を再開しますか？";
+      if(!confirm(msg))return;
+      btn.disabled=true;btn.textContent=newState?"一時停止中…":"再開中…";
+      const {error}=await sbUpdate('events',{id:eid},{paused:newState});
+      if(error){alert("更新に失敗しました: "+JSON.stringify(error));btn.disabled=false;btn.textContent=newState?"募集を一時停止する":"募集を再開する";return}
+      const ev=_dbEvents.find(e=>e.id===eid);
+      if(ev)ev.paused=newState;
+      alert(newState?"募集を一時停止しました。":"募集を再開しました。");
+      location.hash="event-"+eid;route();
+    };
+  }
   /* 釣行削除 */
   if($("delete-event-btn")){
     $("delete-event-btn").onclick=async()=>{
