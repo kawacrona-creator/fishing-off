@@ -706,6 +706,7 @@ function viewEvent(id){
         </div>
       </div>
     </section>
+    ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
     <section class="panel ${mine.length?"ok":""}" id="apply">
       ${mine.length?`<h2>参加希望を保存しました</h2><p style="margin:0">${esc(mine[mine.length-1].name)}さんの参加希望をこのブラウザに保存しました。試作版のため、主催者への通知は行われません。</p>`
       :e.paused?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">⏸ この釣行は現在募集を一時停止中です。</p>`
