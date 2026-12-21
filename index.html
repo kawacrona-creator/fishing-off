@@ -651,6 +651,7 @@ function viewEvent(id){
   const e=byId(id);
   if(!e){$app.innerHTML=`<div class="empty" style="margin-top:24px">この釣行は見つかりませんでした。<br><a href="#home">一覧に戻る</a></div>`;return}
   const mine=S.applied[e.id]||[];const left=e.cap-e.joined;
+  const myDbApp=(currentUser&&_dbApps[e.id])?(_dbApps[e.id].find(a=>a.user_id===currentUser.id)):null;
   const d=pd(e.date);
   $app.innerHTML=`
   <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
@@ -707,8 +708,18 @@ function viewEvent(id){
       </div>
     </section>
     ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
-    <section class="panel ${mine.length?"ok":""}" id="apply">
-      ${mine.length?`<h2>参加希望を保存しました</h2><p style="margin:0">${esc(mine[mine.length-1].name)}さんの参加希望をこのブラウザに保存しました。試作版のため、主催者への通知は行われません。</p>`
+    <section class="panel ${(mine.length||myDbApp)?"ok":""}" id="apply">
+      ${myDbApp?`<h2>✅ 参加を申し込み済みです</h2>
+        <div style="background:var(--bg);border-radius:10px;padding:14px;margin:12px 0;border:1px solid var(--line)">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:4px">お名前</div>
+          <div style="font-weight:700;margin-bottom:8px">${esc(myDbApp.name)}</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:4px">釣りの経験</div>
+          <div style="font-weight:700;margin-bottom:8px">${esc(myDbApp.exp)}</div>
+          ${myDbApp.msg?`<div style="font-size:13px;color:var(--muted);margin-bottom:4px">メッセージ</div><div style="font-weight:700">${esc(myDbApp.msg)}</div>`:""}
+        </div>
+        <button type="button" id="cancel-apply-btn" data-eid="${e.id}" class="btn" style="background:var(--warn);border-color:var(--warn);color:#fff;width:100%;font-weight:800;margin-top:8px">❌ 参加をキャンセルする</button>
+        <p class="note" style="margin:8px 0 0;text-align:center">キャンセルすると主催者に通知されます。</p>`
+      :mine.length?`<h2>参加希望を保存しました</h2><p style="margin:0">${esc(mine[mine.length-1].name)}さんの参加希望をこのブラウザに保存しました。試作版のため、主催者への通知は行われません。</p>`
       :e.paused?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">⏸ この釣行は現在募集を一時停止中です。</p>`
       :(currentUser&&e.user_id&&isBlocked(e.user_id,currentUser.id))?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">この主催者の釣行には申し込みできません。</p>`
       :left<=0?`<h2>参加を希望する</h2><p style="margin:0" class="note">この釣行は満員です。</p>`
@@ -719,7 +730,7 @@ function viewEvent(id){
         <label class="f" for="am">主催者へのひとこと(任意)<textarea id="am" maxlength="300" placeholder="例: 初めてですが、アジを釣ってみたいです。"></textarea></label>
         <div class="err" id="aerr" role="alert"></div>
         <button class="btn" type="submit">参加を希望する(参加費は当日現地払い)</button>
-        <div class="note">参加は無料の会員登録なしで申し込めます。キャンセルは主催者に直接連絡してください。</div>
+        <div class="note">参加は無料の会員登録なしで申し込めます。</div>
       </form>`}
     </section>
     ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?(()=>{
@@ -779,6 +790,19 @@ function viewEvent(id){
       viewEvent(id);
     };
   });
+  /* 参加キャンセル */
+  if($("cancel-apply-btn")){
+    $("cancel-apply-btn").onclick=async()=>{
+      if(!confirm("本当に参加をキャンセルしますか？"))return;
+      const eid=$("cancel-apply-btn").dataset.eid;
+      $("cancel-apply-btn").disabled=true;$("cancel-apply-btn").textContent="キャンセル中…";
+      const {error}=await sbDelete('applications',{event_id:eid,user_id:currentUser.id});
+      if(error){alert("キャンセルに失敗しました: "+JSON.stringify(error));$("cancel-apply-btn").disabled=false;$("cancel-apply-btn").textContent="❌ 参加をキャンセルする";return}
+      await loadAllData();
+      alert("参加をキャンセルしました。");
+      viewEvent(id);window.scrollTo({top:0});
+    };
+  }
   /* 募集一時停止/再開 */
   if($("pause-event-btn")){
     $("pause-event-btn").onclick=async()=>{
@@ -1698,7 +1722,10 @@ function viewMy(){
   </div>
   <div style="background:#e3f2fd;border-left:4px solid #1976d2;border-radius:10px;padding:16px;margin-bottom:20px">
     <div class="listhead" style="margin:0 0 8px"><h2 style="margin:0">🙋 参加を希望した釣行</h2><span class="count">${applied.length}件</span></div>
-    <div class="events" style="margin:0">${applied.length?applied.map(card).join(""):`<div class="empty">まだ参加を希望した釣行はありません。<br><a href="#home">釣行を探す</a></div>`}</div>
+    <div class="events" style="margin:0">${applied.length?applied.map(e=>{
+      const isDbApp=e.fromDB&&(_dbApps[e.id]||[]).some(a=>a.user_id===currentUser.id);
+      return card(e)+(isDbApp?`<div style="text-align:center;margin:-8px 0 12px"><button class="cancel-app-btn btn" data-eid="${e.id}" style="background:var(--warn);border-color:var(--warn);color:#fff;font-size:13px;padding:6px 20px;font-weight:700">❌ 参加をキャンセル</button></div>`:"");
+    }).join(""):`<div class="empty">まだ参加を希望した釣行はありません。<br><a href="#home">釣行を探す</a></div>`}</div>
   </div>
   <section class="panel" style="margin-top:28px;border:2px solid var(--accent);border-radius:16px;padding:24px" id="plan-section">
     <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">🎣 主催者プラン</h2>
@@ -1722,6 +1749,19 @@ function viewMy(){
     btn.onclick=()=>{const idx=parseInt(btn.dataset.idx);
       if(!confirm("この下書きを削除しますか？"))return;
       S.drafts.splice(idx,1);save();viewMy();
+    };
+  });
+  /* マイページの参加キャンセル */
+  document.querySelectorAll(".cancel-app-btn").forEach(btn=>{
+    btn.onclick=async()=>{
+      const eid=btn.dataset.eid;
+      if(!confirm("この釣行の参加をキャンセルしますか？"))return;
+      btn.disabled=true;btn.textContent="キャンセル中…";
+      const {error}=await sbDelete('applications',{event_id:eid,user_id:currentUser.id});
+      if(error){alert("キャンセルに失敗しました: "+JSON.stringify(error));btn.disabled=false;btn.textContent="❌ 参加をキャンセル";return}
+      await loadAllData();
+      alert("参加をキャンセルしました。");
+      viewMy();
     };
   });
   $("save-profile").onclick=async()=>{
