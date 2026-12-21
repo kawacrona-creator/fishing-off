@@ -735,6 +735,11 @@ function viewEvent(id){
             </div>
           </div>`}).join("")}</div>`:`<p class="note" style="margin:0">まだ申し込みはありません。</p>`}
       </section>`})():""}
+    ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid var(--accent);background:var(--accent-soft)">
+      <h2 style="color:var(--accent)">✏️ 募集内容を編集</h2>
+      <p class="note" style="margin:0 0 12px">募集中の釣行の内容を編集できます。</p>
+      <a href="#edit-${e.id}" class="btn" style="display:block;text-align:center;width:100%;font-weight:800;text-decoration:none">募集内容を編集する</a>
+    </section>`:""}
     ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid ${e.paused?"var(--ok)":"#e67e22"};background:${e.paused?"rgba(0,128,0,0.03)":"rgba(230,126,34,0.03)"}">
       <h2 style="color:${e.paused?"var(--ok)":"#e67e22"}">${e.paused?"▶️ 募集を再開":"⏸ 募集を一時停止"}</h2>
       <p class="note" style="margin:0 0 12px">${e.paused?"一時停止を解除して、参加者の募集を再開します。":"募集を一時停止します。参加者は申し込みできなくなりますが、釣行は削除されません。"}</p>
@@ -953,7 +958,7 @@ function viewEvent(id){
 }
 
 var _pplTimer=null,_pplMap=null,_pplMarker=null;
-async function viewPost(editDraft){
+async function viewPost(editDraft,editEvent){
   _pplMap=null;_pplMarker=null;
   // 主催者プラン加入チェック
   const subs=await sbGet('subscriptions','user_id=eq.'+currentUser.id+'&status=eq.active&limit=1');
@@ -972,7 +977,7 @@ async function viewPost(editDraft){
   const opt=a=>a.map(x=>`<option>${x}</option>`).join("");
   $app.innerHTML=`
   <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
-  <h1 style="font-size:26px;font-weight:900;margin:6px 0 4px">釣り仲間を募集する</h1>
+  <h1 style="font-size:26px;font-weight:900;margin:6px 0 4px">${editEvent?"募集内容を編集する":"釣り仲間を募集する"}</h1>
   <p class="note" style="margin:0 0 16px"><span style="color:var(--ok)">✓</span> ${esc(currentUser.name||currentUser.email)} でログイン中</p>
   ${(()=>{const _copyLocal=S.posted.map((p,i)=>({key:"local:"+i,label:p.date+" "+p.title}));const _copyDb=currentUser?_dbEvents.filter(e=>e.fromDB&&e.user_id===currentUser.id).map((e,i)=>({key:"db:"+i,label:e.date+" "+e.title})):[];const _copyAll=[..._copyDb,..._copyLocal];return _copyAll.length?`<div class="panel" style="margin-bottom:12px;padding:12px 16px"><label class="f" for="pcopy" style="margin:0">過去の開催からコピー<select id="pcopy"><option value="">選択してください</option>${_copyDb.length?`<optgroup label="Supabase保存済み">${_copyDb.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}${_copyLocal.length?`<optgroup label="ローカル保存">${_copyLocal.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}</select></label></div>`:"";})()}
   <form class="panel form" id="pf" novalidate>
@@ -1044,8 +1049,8 @@ async function viewPost(editDraft){
     <p class="note" style="margin:-6px 0 8px;font-size:11px">※ 参加確定者のみに表示されます</p>
     <div class="err" id="perr" role="alert"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn" type="submit" style="flex:1;min-width:160px">この内容で募集する</button>
-      <button class="btn ghost" type="button" id="save-draft" style="flex:1;min-width:120px;border:2px solid var(--accent);color:var(--accent);background:var(--surface)">📝 下書き保存</button>
+      <button class="btn" type="submit" style="flex:1;min-width:160px">${editEvent?"この内容で更新する":"この内容で募集する"}</button>
+      ${editEvent?"":`<button class="btn ghost" type="button" id="save-draft" style="flex:1;min-width:120px;border:2px solid var(--accent);color:var(--accent);background:var(--surface)">📝 下書き保存</button>`}
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
@@ -1087,8 +1092,21 @@ async function viewPost(editDraft){
       if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }
+  /* 既存イベント編集: フォームに値をセット */
+  if(editEvent){
+    const ee=editEvent;
+    $("pt").value=ee.title||"";$("pty").value=ee.type||TYPES[0];$("par").value=ee.area||"神奈川県";$("ppl").value=ee.place||"";
+    $("pmeet").value=ee.meeting_place||"";$("paddr").value=ee.address||"";$("pd").value=ee.date||"";$("ptm").value=ee.time||"07:00";$("pen").value=ee.end||"12:00";$("pdl_date").value=ee.deadline_date||"";$("pdl_time").value=ee.deadline_time||"23:59";
+    $("pf2").value=ee.fish||"";$("plv").value=ee.level||LEVELS[0];$("pfee").value=ee.fee!=null?ee.fee:1000;$("pcap").value=ee.cap||6;
+    $("prent").checked=!!ee.rental;$("pit").value=ee.items||"";$("pds").value=ee.desc||"";$("pog").value=ee.org||"";$("ptel").value=ee.emergency_phone||"";
+    document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(ee.access||[]).includes(cb.value)});
+    $("pcar").checked=!!ee.car_ride;$("pcar-detail").style.display=ee.car_ride?"block":"none";
+    if(ee.car_ride){$("pcarmodel").value=ee.car_model||"";$("pcarseat").value=ee.car_seats||3;$("pcarpickup").value=ee.car_pickup||"";$("pcarpickupaddr").value=ee.car_pickup_addr||"";$("pcarlat").value=ee.car_pickup_lat||"";$("pcarlng").value=ee.car_pickup_lng||"";$("pcardate").value=ee.car_pickup_date||"";$("pcartime").value=ee.car_pickup_time||"06:30";$("pcarfee").value=ee.car_fee||0;
+      if(ee.car_pickup_addr&&ee.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
+    if(ee.address&&ee.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+  }
   /* 下書き保存ボタン */
-  $("save-draft").onclick=()=>{
+  if($("save-draft")) $("save-draft").onclick=()=>{
     const v=id=>$(id).value.trim();
     const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),deadline_date:v("pdl_date"),deadline_time:v("pdl_time"),
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
@@ -1412,7 +1430,7 @@ async function viewPost(editDraft){
         </div>
         <div style="padding:16px 20px;background:var(--bg);border-top:2px solid var(--line);border-radius:0 0 20px 20px;display:flex;gap:12px;flex-shrink:0">
           <button id="confirm-cancel" class="btn" style="flex:1;background:var(--surface);color:var(--fg);border:2px solid var(--line);font-weight:800;font-size:15px">修正する</button>
-          <button id="confirm-ok" class="btn" style="flex:1;font-weight:800;font-size:16px;padding:14px">この内容で投稿する</button>
+          <button id="confirm-ok" class="btn" style="flex:1;font-weight:800;font-size:16px;padding:14px">${editEvent?"この内容で更新する":"この内容で投稿する"}</button>
         </div>
       </div>
     </div>`;
@@ -1423,19 +1441,29 @@ async function viewPost(editDraft){
     overlay.onclick=ev=>{if(ev.target===overlay)cleanup()};
     $("confirm-ok").onclick=async()=>{
       if(!rateLimit("post-event",5000))return;
-      $("confirm-ok").disabled=true;$("confirm-ok").textContent="投稿中…";
+      $("confirm-ok").disabled=true;$("confirm-ok").textContent=editEvent?"更新中…":"投稿中…";
       /* Supabaseに保存を試みる */
       if(currentUser){
         const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,meeting_place:e.meeting_place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
           fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
           car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_date:e.car_pickup_date||null,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone,deadline_date:e.deadline_date||null,deadline_time:e.deadline_time||null};
-        const {data,error}=await sbInsert('events',row);
-        if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
-        await loadAllData();
-        if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1);save()}
-        try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
-        cleanup();location.hash="event-"+data.id;
+        if(editEvent){
+          /* 既存イベントを更新 */
+          delete row.user_id;
+          const {error}=await sbUpdate('events',{id:editEvent.id},row);
+          if(error){console.error("更新エラー:",error);$("perr").textContent="更新に失敗しました: "+error.message;cleanup();$("confirm-ok").disabled=false;$("confirm-ok").textContent="この内容で更新する";return}
+          await loadAllData();
+          try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
+          cleanup();location.hash="event-"+editEvent.id;
+        } else {
+          const {data,error}=await sbInsert('events',row);
+          if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
+          await loadAllData();
+          if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1);save()}
+          try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
+          cleanup();location.hash="event-"+data.id;
+        }
       } else {
         S.posted.push(e);if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1)}save();try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}cleanup();location.hash="event-"+e.id;
       }
@@ -2043,6 +2071,13 @@ async function route(){
   else if(h.startsWith("draft-")){
     if(!currentUser){location.hash="login";return}
     await viewPost(parseInt(h.slice(6)));
+  }
+  else if(h.startsWith("edit-")){
+    if(!currentUser){location.hash="login";return}
+    const eid=h.slice(5);
+    const ev=_dbEvents.find(e=>String(e.id)===eid);
+    if(ev&&ev.user_id===currentUser.id){await viewPost(undefined,ev)}
+    else{location.hash="home"}
   }
   else if(h==="organizers")viewOrganizers();
   else if(h==="privacy")viewPrivacy();
