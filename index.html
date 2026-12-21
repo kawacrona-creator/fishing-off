@@ -8,6 +8,7 @@
 <meta name="keywords" content="釣り,仲間募集,フィッシング,釣り仲間,マッチング,釣りイベント,アングラー,シーバス,釣り友達">
 <meta name="theme-color" content="#0B7A75">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://js.stripe.com https://ltqsmfzrwqluylgzxpbt.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://ltqsmfzrwqluylgzxpbt.supabase.co; connect-src 'self' https://ltqsmfzrwqluylgzxpbt.supabase.co https://maps.googleapis.com https://places.googleapis.com https://js.stripe.com https://api.stripe.com; frame-src https://js.stripe.com https://maps.googleapis.com; object-src 'none'; base-uri 'self'">
 <meta name="google-site-verification" content="GMmIzgRc9Uz4ZclXTncn3xM0S8WDi5GJV1pR1r-Mxr4" />
 <link rel="canonical" href="https://fishing-off.com/">
 <!-- OGP -->
@@ -500,6 +501,11 @@ try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.posted=o.pos
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen=n=>n===0?"無料":"¥"+Number(n).toLocaleString("ja-JP");
+/* レートリミット: 同じアクションの連続実行を防止 */
+const _rateLimits={};
+function rateLimit(key,ms=3000){const now=Date.now();if(_rateLimits[key]&&now-_rateLimits[key]<ms)return false;_rateLimits[key]=now;return true;}
+/* 入力値サニタイズ: 制御文字を除去 */
+function sanitize(s){return String(s??"").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").trim();}
 const MAPHOSTS=/^(www\.google\.com|google\.com|maps\.google\.com|www\.google\.co\.jp|maps\.google\.co\.jp|maps\.app\.goo\.gl|goo\.gl|maps\.apple\.com|map\.yahoo\.co\.jp|www\.openstreetmap\.org)$/;
 /* 空なら ""、読み取れなければ null、読めたらURLを返す。共有テキストや埋め込みコードを丸ごと貼っても拾う */
 function parseMap(raw){
@@ -893,6 +899,7 @@ function viewEvent(id){
     $("apply-cancel").onclick=()=>{acClean()};
     acOverlay.onclick=ev2=>{if(ev2.target===acOverlay)acClean()};
     $("apply-ok").onclick=async()=>{
+      if(!rateLimit("apply-event",5000))return;
       $("apply-ok").disabled=true;$("apply-ok").textContent="送信中…";
       /* DB由来のイベントのみSupabaseに保存 */
       if(_supabase&&e.fromDB){
@@ -918,6 +925,7 @@ function viewEvent(id){
   const cf=$("contact-form");
   if(cf)cf.onsubmit=async ev=>{
     ev.preventDefault();
+    if(!rateLimit("send-msg",3000)){return}
     const name=$("contact-name").value.trim();
     const msg=$("contact-msg").value.trim();
     const errEl=$("contact-err");
@@ -1411,6 +1419,7 @@ async function viewPost(editDraft){
     $("confirm-cancel").onclick=()=>{cleanup()};
     overlay.onclick=ev=>{if(ev.target===overlay)cleanup()};
     $("confirm-ok").onclick=async()=>{
+      if(!rateLimit("post-event",5000))return;
       $("confirm-ok").disabled=true;$("confirm-ok").textContent="投稿中…";
       /* Supabaseに保存を試みる */
       if(currentUser){
