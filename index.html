@@ -332,7 +332,8 @@ async function initAuth(){
         name:u.user_metadata?.name||u.email.split("@")[0],
         joined:(u.created_at||"").slice(0,10),
         bio:u.user_metadata?.bio||"",
-        avatar_url:u.user_metadata?.avatar_url||""
+        avatar_url:u.user_metadata?.avatar_url||"",
+        gender:u.user_metadata?.gender||""
       };
     }
   }catch(e){console.error("セッション取得エラー:",e)}
@@ -352,7 +353,8 @@ if(_supabase) _supabase.auth.onAuthStateChange(async(event,session)=>{
       name:u.user_metadata?.name||u.email.split("@")[0],
       joined:(u.created_at||"").slice(0,10),
       bio:u.user_metadata?.bio||"",
-      avatar_url:u.user_metadata?.avatar_url||""
+      avatar_url:u.user_metadata?.avatar_url||"",
+      gender:u.user_metadata?.gender||""
     };
   } else {
     currentUser=null;
@@ -1633,6 +1635,7 @@ function viewMy(){
         <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--accent)">プロフィールを編集</summary>
         <div class="profile-edit">
           <label class="f" for="my-name">ニックネーム<input id="my-name" maxlength="30" value="${esc(currentUser.name||"")}"></label>
+          <label class="f" for="my-gender">性別<select id="my-gender" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--surface)"><option value="">未設定</option><option value="m"${currentUser.gender==="m"?" selected":""}>男性（m）</option><option value="f"${currentUser.gender==="f"?" selected":""}>女性（f）</option></select></label>
           <label class="f" for="my-bio">自己紹介<textarea id="my-bio" maxlength="200" rows="3" placeholder="例: 横浜在住。週末はサビキ釣りをしています。初心者です。">${esc(currentUser.bio||"")}</textarea></label>
           <div style="display:flex;gap:10px;align-items:center">
             <button class="btn" id="save-profile" type="button" style="font-size:14px;padding:8px 20px">保存</button>
@@ -1695,12 +1698,13 @@ function viewMy(){
   $("save-profile").onclick=async()=>{
     const newName=$("my-name").value.trim();
     const newBio=$("my-bio").value.trim();
+    const newGender=$("my-gender").value;
     if(!newName){$("save-msg").textContent="ニックネームを入力してください。";return}
     $("save-profile").disabled=true;$("save-profile").textContent="保存中…";
-    const {error}=await _supabase.auth.updateUser({data:{name:newName,bio:newBio}});
+    const {error}=await _supabase.auth.updateUser({data:{name:newName,bio:newBio,gender:newGender}});
     $("save-profile").disabled=false;$("save-profile").textContent="保存";
     if(error){$("save-msg").innerHTML=`<span style="color:var(--warn)">保存に失敗しました</span>`;return}
-    currentUser.name=newName;currentUser.bio=newBio;
+    currentUser.name=newName;currentUser.bio=newBio;currentUser.gender=newGender;
     updateAuthUI();
     $("save-msg").innerHTML=`<span style="color:var(--ok)">保存しました</span>`;
     setTimeout(()=>{if($("save-msg"))$("save-msg").textContent=""},2000);
