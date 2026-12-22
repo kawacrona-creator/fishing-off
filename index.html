@@ -495,7 +495,28 @@ async function loadDMs(){
   }catch(e){return[]}
 }
 function msgTime(ts){const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`}
-async function loadAllData(){await Promise.all([loadEvents(),loadApplications(),loadBlocks()])}
+/* 釣果レポート */
+let _dbReports={};
+async function loadReports(){
+  try{
+    const data=await sbGet('reports','select=*&order=created_at.desc');
+    _dbReports={};
+    (data||[]).forEach(r=>{
+      if(!_dbReports[r.event_id])_dbReports[r.event_id]=[];
+      _dbReports[r.event_id].push({id:r.id,user_id:r.user_id,name:r.name||"",comment:r.comment||"",rating:r.rating||0,at:new Date(r.created_at).getTime()});
+    });
+  }catch(e){console.error("reports取得例外:",e)}
+}
+/* アラートメール設定 */
+let _myAlert=null;
+async function loadMyAlert(){
+  if(!currentUser)return;
+  try{
+    const data=await sbGet('alerts','select=*&user_id=eq.'+currentUser.id);
+    _myAlert=(data&&data.length)?data[0]:null;
+  }catch(e){console.error("alert取得例外:",e)}
+}
+async function loadAllData(){await Promise.all([loadEvents(),loadApplications(),loadBlocks(),loadReports(),loadMyAlert()])}
 /* localStorage fallback for offline / sample data */
 const KEY="fishing-off-v1";
 let S={posted:[],applied:{},drafts:[]};
@@ -529,8 +550,8 @@ function events(){
 const byId=id=>events().find(e=>e.id===id);
 function dateBlock(e){const d=pd(e.date),w=d.getDay();
   return `<div class="date"><div class="m">${d.getMonth()+1}/${d.getDate()}</div><div class="w ${w===6?"sat":w===0?"sun":""}">(${WD[w]})</div><div style="font-size:11px;font-weight:600;color:var(--fg);margin-top:1px">${esc(e.time)}</div></div>`}
-function spotsHtml(e){const left=e.cap-e.joined;
-  return `<div class="spots"><span>${left>0?`残り<b>${left}</b>名`:`<b class="full">満員</b>`}</span><span class="bar"><i style="width:${Math.min(100,e.joined/e.cap*100)}%"></i></span><span>${e.joined}/${e.cap}名</span></div>`}
+function spotsHtml(e){const orgSlots=e.organizer_slots||0;const avail=e.cap-orgSlots;const left=avail-e.joined;
+  return `<div class="spots"><span>${left>0?`残り<b>${left}</b>名`:`<b class="full">満員</b>`}</span><span class="bar"><i style="width:${Math.min(100,avail>0?e.joined/avail*100:100)}%"></i></span><span>${e.joined}/${avail}名${orgSlots?` (主催者枠${orgSlots}名)`:""}</span></div>`}
 function card(e){
   const showDm=e.fromDB&&e.user_id&&(!currentUser||e.user_id!==currentUser.id);
   return `<div class="card-wrap"><a class="card" href="#event-${esc(e.id)}">${dateBlock(e)}<div style="min-width:0">
@@ -635,7 +656,7 @@ function viewHome(){
     const today=new Date().toISOString().slice(0,10);
     const list=events().filter(e=>e.date>=today).filter(e=>
       (!q||[e.title,e.fish,e.place,e.type,e.area].join(" ").toLowerCase().includes(q))&&
-      (!F.area||e.area===F.area)&&(!F.level||e.level===F.level)&&(!F.type||e.type===F.type)&&(!F.acc||e.access.includes(F.acc))&&(!F.open||e.cap>e.joined)&&
+      (!F.area||e.area===F.area)&&(!F.level||e.level===F.level)&&(!F.type||e.type===F.type)&&(!F.acc||e.access.includes(F.acc))&&(!F.open||(e.cap-(e.organizer_slots||0))>e.joined)&&
       (!F.dateFrom||e.date>=F.dateFrom)&&(!F.dateTo||e.date<=F.dateTo));
     $("count").textContent=list.length+"件";
     $("events").innerHTML=list.length?list.map(card).join(""):`<div class="empty">条件に合う釣行がありません。条件をゆるめるか、自分で募集を作ってみてください。<br><a href="#post">募集を作る</a></div>`;
@@ -655,7 +676,7 @@ function viewHome(){
 function viewEvent(id){
   const e=byId(id);
   if(!e){$app.innerHTML=`<div class="empty" style="margin-top:24px">この釣行は見つかりませんでした。<br><a href="#home">一覧に戻る</a></div>`;return}
-  const mine=S.applied[e.id]||[];const left=e.cap-e.joined;
+  const mine=S.applied[e.id]||[];const left=(e.cap-(e.organizer_slots||0))-e.joined;
   const myDbApp=(currentUser&&_dbApps[e.id])?(_dbApps[e.id].find(a=>a.user_id===currentUser.id)):null;
   const d=pd(e.date);
   $app.innerHTML=`
@@ -678,7 +699,7 @@ function viewEvent(id){
         <dt>レンタル</dt><dd>${e.rental?"竿・仕掛けの貸し出しあり":"貸し出しなし(各自で用意)"}</dd>
         <dt>持ち物</dt><dd>${esc(e.items)}</dd>
         ${e.car_ride?`<dt>🚗 同乗</dt><dd>主催者の車で同乗OK（${e.car_seats}人まで）${e.car_model?`<br>車種: ${esc(e.car_model)}`:""} ${e.car_fee>0?`<br>同乗料金: ¥${e.car_fee.toLocaleString()}`:"<br>同乗料金: 無料"} ${e.car_pickup?`<br>乗車場所: ${esc(e.car_pickup)}`:""} ${e.car_pickup_date?`<br>乗車日: ${esc(e.car_pickup_date)}`:""}${e.car_pickup_time?`<br>乗車集合時間: ${esc(e.car_pickup_time)}`:""}</dd>`:""}
-        <dt>定員</dt><dd>${e.cap}名(現在${e.joined}名${left>0?`、残り${left}名`:"、満員"})</dd>
+        <dt>定員</dt><dd>${e.cap}名${(e.organizer_slots||0)?`（主催者枠${e.organizer_slots}名・一般枠${e.cap-(e.organizer_slots||0)}名）`:""}(現在${e.joined}名${left>0?`、残り${left}名`:"、満員"})</dd>
       </dl>
       ${spotsHtml(e)}
     </section>
@@ -711,6 +732,16 @@ function viewEvent(id){
           <p class="note" style="margin:8px 0 0">主催者からの返信をお待ちください。</p>
         </div>
       </div>
+    </section>
+    <section class="panel" id="dengon-section">
+      <h2>📋 伝言板</h2>
+      <p class="note" style="margin:0 0 12px">参加者や主催者が自由にメッセージを残せます。待ち合わせの連絡や持ち物の共有などにお使いください。</p>
+      <div id="dengon-list" style="margin-bottom:16px"></div>
+      ${currentUser?`<form class="form" id="dengon-form" novalidate>
+        <label class="f" for="dengon-msg">伝言を書く<textarea id="dengon-msg" maxlength="500" rows="2" placeholder="例: 明日は雨予報なのでカッパ持参してください！"></textarea></label>
+        <div class="err" id="dengon-err" role="alert"></div>
+        <button class="btn" type="submit" id="dengon-btn" style="width:100%">伝言を投稿する</button>
+      </form>`:`<p class="note" style="text-align:center">伝言を投稿するには<a href="#login">ログイン</a>してください。</p>`}
     </section>
     ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
     <section class="panel ${(mine.length||(myDbApp&&myDbApp.status==="approved"))?"ok":(myDbApp&&myDbApp.status==="pending")?"":"":""}" id="apply">
@@ -796,6 +827,21 @@ function viewEvent(id){
       <p class="note" style="margin:0 0 12px">この釣行を完全に削除します。削除すると元に戻せません。</p>
       <button type="button" id="delete-event-btn" data-eid="${e.id}" class="btn" style="background:var(--warn);border-color:var(--warn);color:#fff;width:100%;font-weight:800">この釣行を削除する</button>
     </section>`:""}
+    ${(currentUser&&e.fromDB&&e.user_id===currentUser.id&&(_dbApps[e.id]||[]).filter(a=>a.status==="approved").length)?`<section class="panel" style="border:1px solid #1976d2;background:rgba(25,118,210,0.03)">
+      <h2 style="color:#1976d2">📧 参加者への同報メール</h2>
+      <p class="note" style="margin:0 0 12px">承認済みの参加者全員にメールを送信します。集合場所の変更や持ち物の連絡などにお使いください。</p>
+      <form id="broadcast-form" class="form" novalidate>
+        <label class="f" for="bc-subject">件名<input id="bc-subject" maxlength="100" placeholder="例: 【重要】集合場所が変更になりました" required></label>
+        <label class="f" for="bc-body">本文<textarea id="bc-body" maxlength="2000" rows="4" placeholder="参加者全員に送るメッセージを入力してください" required></textarea></label>
+        <div class="err" id="bc-err" role="alert"></div>
+        <button class="btn" type="submit" id="bc-btn" style="background:#1976d2;border-color:#1976d2;color:#fff;width:100%;font-weight:800">📧 ${(_dbApps[e.id]||[]).filter(a=>a.status==="approved").length}名に送信する</button>
+      </form>
+    </section>`:""}
+    ${(currentUser&&e.fromDB&&e.user_id===currentUser.id&&(_dbApps[e.id]||[]).length)?`<section class="panel" style="border:1px solid #4caf50;background:rgba(76,175,80,0.03)">
+      <h2 style="color:#4caf50">📋 参加者リストの出力</h2>
+      <p class="note" style="margin:0 0 12px">参加者の一覧をCSVファイルとしてダウンロードできます。</p>
+      <button type="button" id="export-csv-btn" data-eid="${e.id}" class="btn" style="background:#4caf50;border-color:#4caf50;color:#fff;width:100%;font-weight:800">📥 CSVダウンロード</button>
+    </section>`:""}
     ${(currentUser&&e.fromDB)?(()=>{
       const isOrg=e.user_id===currentUser.id;
       const hasApplied=(_dbApps[e.id]||[]).some(a=>a.user_id===currentUser.id);
@@ -807,6 +853,29 @@ function viewEvent(id){
           <button class="btn" type="submit" style="padding:8px 16px;white-space:nowrap">送信</button>
         </form>
       </section>`:""})():""}
+    ${(()=>{
+      const isPast=e.date<new Date().toISOString().slice(0,10);
+      const reports=_dbReports[e.id]||[];
+      const isParticipant=currentUser&&(e.user_id===currentUser.id||(_dbApps[e.id]||[]).some(a=>a.user_id===currentUser.id&&a.status==="approved"));
+      const alreadyReported=currentUser&&reports.some(r=>r.user_id===currentUser.id);
+      if(!isPast&&!reports.length)return "";
+      return `<section class="panel" style="border:1px solid var(--accent);background:var(--accent-soft)">
+        <h2 style="color:var(--accent)">🐟 釣果レポート</h2>
+        ${reports.length?`<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">${reports.map(r=>`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>${esc(r.name)}</b><span style="font-size:12px;color:var(--muted)">${msgTime(r.at)}</span></div>
+          <div style="margin-bottom:4px">${"⭐".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div>
+          <div style="white-space:pre-wrap;line-height:1.6">${esc(r.comment)}</div>
+        </div>`).join("")}</div>`:`<p class="note" style="margin:0 0 12px">まだレポートはありません。${isPast?"参加した方はぜひ感想を投稿してください！":""}</p>`}
+        ${isPast&&isParticipant&&!alreadyReported?`<form id="report-form" style="margin-top:12px">
+          <div class="f" style="margin-bottom:8px">満足度
+            <div id="report-stars" style="font-size:28px;cursor:pointer;display:flex;gap:4px">${[1,2,3,4,5].map(n=>`<span data-star="${n}" style="color:var(--muted)">☆</span>`).join("")}</div>
+            <input type="hidden" id="report-rating" value="0">
+          </div>
+          <label class="f" for="report-comment">感想・釣果報告<textarea id="report-comment" maxlength="500" rows="3" placeholder="例: アジが10匹釣れました！天気も良くて最高でした。"></textarea></label>
+          <div class="err" id="report-err" role="alert"></div>
+          <button class="btn" type="submit" style="width:100%;font-weight:800;margin-top:8px">レポートを投稿する</button>
+        </form>`:""}
+      </section>`})()}
   </div>`;
   /* ブロック/解除ボタン */
   /* 承認ボタン */
@@ -857,6 +926,124 @@ function viewEvent(id){
       await loadAllData();
       alert("参加をキャンセルしました。");
       viewEvent(id);window.scrollTo({top:0});
+    };
+  }
+  /* 釣果レポート投稿 */
+  if($("report-stars")){
+    let selectedRating=0;
+    $("report-stars").querySelectorAll("[data-star]").forEach(star=>{
+      star.onmouseenter=()=>{const n=parseInt(star.dataset.star);
+        $("report-stars").querySelectorAll("[data-star]").forEach(s=>{s.textContent=parseInt(s.dataset.star)<=n?"⭐":"☆";s.style.color=parseInt(s.dataset.star)<=n?"":"var(--muted)"})};
+      star.onclick=()=>{selectedRating=parseInt(star.dataset.star);$("report-rating").value=selectedRating;
+        $("report-stars").querySelectorAll("[data-star]").forEach(s=>{s.textContent=parseInt(s.dataset.star)<=selectedRating?"⭐":"☆";s.style.color=parseInt(s.dataset.star)<=selectedRating?"":"var(--muted)"})};
+    });
+    $("report-stars").onmouseleave=()=>{
+      $("report-stars").querySelectorAll("[data-star]").forEach(s=>{s.textContent=parseInt(s.dataset.star)<=selectedRating?"⭐":"☆";s.style.color=parseInt(s.dataset.star)<=selectedRating?"":"var(--muted)"})};
+  }
+  if($("report-form")){
+    $("report-form").onsubmit=async(ev)=>{
+      ev.preventDefault();
+      const rating=parseInt($("report-rating").value)||0;
+      const comment=sanitize($("report-comment").value);
+      if(rating===0){$("report-err").textContent="満足度を選択してください";return}
+      if(!comment){$("report-err").textContent="感想を入力してください";return}
+      if(!rateLimit("report",5000))return;
+      const btn=$("report-form").querySelector("button[type=submit]");
+      btn.disabled=true;btn.textContent="投稿中…";
+      const row={event_id:e.id,user_id:currentUser.id,name:currentUser.name,comment:comment,rating:rating};
+      const {error}=await sbInsert('reports',row);
+      if(error){$("report-err").textContent="投稿に失敗しました: "+error.message;btn.disabled=false;btn.textContent="レポートを投稿する";return}
+      await loadReports();viewEvent(id);
+    };
+  }
+  /* 伝言板の読み込みと表示 */
+  (async()=>{
+    try{
+      const msgs=await sbGet('board_messages','select=*&event_id=eq.'+e.id+'&order=created_at.asc');
+      const list=$("dengon-list");
+      if(list){
+        if(msgs&&msgs.length){
+          list.innerHTML=msgs.map(m=>{
+            const d=new Date(m.created_at);
+            const ts=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+            const isOrg=m.user_id===e.user_id;
+            return `<div style="background:${isOrg?"var(--accent-soft)":"var(--bg)"};border-radius:10px;padding:12px;margin-bottom:8px;border-left:3px solid ${isOrg?"var(--accent)":"var(--line)"}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <b style="font-size:14px">${esc(m.name||"匿名")}${isOrg?'<span style="font-size:11px;color:var(--accent);margin-left:6px">主催者</span>':""}</b>
+                <span style="font-size:11px;color:var(--muted)">${ts}</span>
+              </div>
+              <p style="margin:0;font-size:14px;white-space:pre-wrap;line-height:1.6">${esc(m.message)}</p>
+              ${currentUser&&(m.user_id===currentUser.id||e.user_id===currentUser.id)?`<button class="del-dengon" data-mid="${m.id}" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:4px 0;margin-top:4px;text-decoration:underline">削除</button>`:""}
+            </div>`}).join("");
+          list.querySelectorAll(".del-dengon").forEach(btn=>{
+            btn.onclick=async()=>{
+              if(!confirm("この伝言を削除しますか？"))return;
+              await sbDelete('board_messages',{id:btn.dataset.mid});
+              viewEvent(id);
+            };
+          });
+        }else{
+          list.innerHTML=`<p class="note" style="text-align:center;margin:0">まだ伝言はありません。</p>`;
+        }
+      }
+    }catch(err){console.error("伝言取得エラー:",err)}
+  })();
+  /* 同報メール送信 */
+  if($("broadcast-form")){
+    $("broadcast-form").onsubmit=async(ev)=>{
+      ev.preventDefault();
+      const subject=sanitize($("bc-subject").value);
+      const body=sanitize($("bc-body").value);
+      if(!subject){$("bc-err").textContent="件名を入力してください";return}
+      if(!body){$("bc-err").textContent="本文を入力してください";return}
+      if(!confirm("承認済みの参加者全員にメールを送信しますか？"))return;
+      if(!rateLimit("broadcast",10000))return;
+      const btn=$("bc-btn");
+      btn.disabled=true;btn.textContent="送信中…";
+      try{
+        const res=await fetch(SB_URL+'/functions/v1/swift-handler',{
+          method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(sbToken()||SB_ANON)},
+          body:JSON.stringify({action:'broadcast',event_id:e.id,subject,body})
+        });
+        const data=await res.json();
+        if(!res.ok)throw new Error(data.error||"送信に失敗しました");
+        alert("メールを送信しました！（"+data.sent+"件）");
+        $("bc-subject").value="";$("bc-body").value="";
+      }catch(err){
+        $("bc-err").textContent=err.message||"送信に失敗しました";
+      }
+      btn.disabled=false;btn.textContent="📧 送信する";
+    };
+  }
+  if($("dengon-form")){
+    $("dengon-form").onsubmit=async(ev)=>{
+      ev.preventDefault();
+      const msg=sanitize($("dengon-msg").value);
+      if(!msg){$("dengon-err").textContent="伝言を入力してください";return}
+      if(!rateLimit("dengon",3000))return;
+      const btn=$("dengon-btn");
+      btn.disabled=true;btn.textContent="投稿中…";
+      const row={event_id:e.id,user_id:currentUser.id,name:currentUser.name||"匿名",message:msg};
+      const res=await sbInsert('board_messages',row);
+      btn.disabled=false;btn.textContent="伝言を投稿する";
+      if(res&&res.error){$("dengon-err").textContent="投稿に失敗しました";return}
+      $("dengon-msg").value="";
+      viewEvent(id);
+    };
+  }
+  /* 参加者リストCSVダウンロード */
+  if($("export-csv-btn")){
+    $("export-csv-btn").onclick=()=>{
+      const apps=(_dbApps[e.id]||[]);
+      if(!apps.length){alert("参加者がいません");return}
+      const header=["名前","ステータス","申込日"];
+      const rows=apps.map(a=>[a.name||"匿名",a.status==="approved"?"承認済み":a.status==="rejected"?"お断り":"承認待ち",new Date(a.at).toLocaleString("ja-JP")]);
+      const bom="\uFEFF";
+      const csv=bom+[header,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n");
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");a.href=url;a.download=`参加者リスト_${esc(e.title)}_${e.date}.csv`;
+      document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
     };
   }
   /* 募集一時停止/再開 */
@@ -1101,6 +1288,8 @@ async function viewPost(editDraft,editEvent){
       <label class="f" for="plv">レベル<select id="plv">${opt(LEVELS)}</select></label>
       <label class="f" for="pfee">参加費(円、0で無料)<input id="pfee" type="number" min="0" step="100" value="1000" inputmode="numeric"></label>
       <label class="f" for="pcap">定員(名)<input id="pcap" type="number" min="2" max="40" value="6" inputmode="numeric"></label>
+      <label class="f" for="porgslots">主催者枠(名)<input id="porgslots" type="number" min="0" max="10" value="0" inputmode="numeric"></label>
+      <p class="note" style="margin:0 0 4px;font-size:12px;grid-column:1/-1">※ 主催者枠は定員に含まれます。主催者や同行者の人数を確保できます。</p>
     </div>
     <fieldset style="border:0;padding:0;margin:0;min-width:0"><legend class="f" style="padding:0;margin-bottom:6px">集合手段(参加者が使える行き方、複数選択可)</legend>
       <div class="chips">${TRANSPORT.map((t,i)=>`<label class="toggle" for="pa${i}"><input id="pa${i}" type="checkbox" name="acc" value="${t}" ${t==="電車"?"checked":""}>${t}</label>`).join("")}</div></fieldset>
@@ -1134,7 +1323,7 @@ async function viewPost(editDraft,editEvent){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","porgslots","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -1163,7 +1352,7 @@ async function viewPost(editDraft,editEvent){
       _editingDraftIdx=editDraft;
       $("pt").value=dr.title||"";$("pty").value=dr.type||TYPES[0];$("par").value=dr.area||"神奈川県";$("ppl").value=dr.place||"";
       $("pmeet").value=dr.meeting_place||"";$("paddr").value=dr.address||"";$("pd").value=dr.date||"";$("ptm").value=dr.time||"07:00";$("pen").value=dr.end||"12:00";$("pdl_date").value=dr.deadline_date||"";$("pdl_time").value=dr.deadline_time||"23:59";
-      $("pf2").value=dr.fish||"";$("plv").value=dr.level||LEVELS[0];$("pfee").value=dr.fee!=null?dr.fee:1000;$("pcap").value=dr.cap||6;
+      $("pf2").value=dr.fish||"";$("plv").value=dr.level||LEVELS[0];$("pfee").value=dr.fee!=null?dr.fee:1000;$("pcap").value=dr.cap||6;$("porgslots").value=dr.organizer_slots||0;
       $("prent").checked=!!dr.rental;$("pit").value=dr.items||"";$("pds").value=dr.desc||"";$("pog").value=dr.org||"";$("ptel").value=dr.emergency_phone||"";
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
       $("pcar").checked=!!dr.car_ride;$("pcar-detail").style.display=dr.car_ride?"block":"none";
@@ -1177,7 +1366,7 @@ async function viewPost(editDraft,editEvent){
     const ee=editEvent;
     $("pt").value=ee.title||"";$("pty").value=ee.type||TYPES[0];$("par").value=ee.area||"神奈川県";$("ppl").value=ee.place||"";
     $("pmeet").value=ee.meeting_place||"";$("paddr").value=ee.address||"";$("pd").value=ee.date||"";$("ptm").value=ee.time||"07:00";$("pen").value=ee.end||"12:00";$("pdl_date").value=ee.deadline_date||"";$("pdl_time").value=ee.deadline_time||"23:59";
-    $("pf2").value=ee.fish||"";$("plv").value=ee.level||LEVELS[0];$("pfee").value=ee.fee!=null?ee.fee:1000;$("pcap").value=ee.cap||6;
+    $("pf2").value=ee.fish||"";$("plv").value=ee.level||LEVELS[0];$("pfee").value=ee.fee!=null?ee.fee:1000;$("pcap").value=ee.cap||6;$("porgslots").value=ee.organizer_slots||0;
     $("prent").checked=!!ee.rental;$("pit").value=ee.items||"";$("pds").value=ee.desc||"";$("pog").value=ee.org||"";$("ptel").value=ee.emergency_phone||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(ee.access||[]).includes(cb.value)});
     $("pcar").checked=!!ee.car_ride;$("pcar-detail").style.display=ee.car_ride?"block":"none";
@@ -1189,7 +1378,7 @@ async function viewPost(editDraft,editEvent){
   if($("save-draft")) $("save-draft").onclick=()=>{
     const v=id=>$(id).value.trim();
     const draft={title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),deadline_date:v("pdl_date"),deadline_time:v("pdl_time"),
-      fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),
+      fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),organizer_slots:Math.max(0,parseInt(v("porgslots"))||0),
       org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
       items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
       car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
@@ -1308,7 +1497,7 @@ async function viewPost(editDraft,editEvent){
     $("pmeet").value=p.meeting_place||"";$("paddr").value=p.address||"";
     $("ptm").value=p.time||"07:00";$("pen").value=p.end||"12:00";
     $("pdl_date").value=p.deadline_date||"";$("pdl_time").value=p.deadline_time||"23:59";
-    $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;
+    $("pf2").value=p.fish||"";$("plv").value=p.level||LEVELS[0];$("pfee").value=p.fee!=null?p.fee:1000;$("pcap").value=p.cap||6;$("porgslots").value=p.organizer_slots||0;
     $("prent").checked=!!p.rental;$("pit").value=p.items==="特になし"?"":p.items||"";$("pds").value=p.desc==="詳しくは当日お伝えします。"?"":p.desc||"";$("pog").value=p.org||"";$("ptel").value=p.emergency_phone||"";
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(p.access||[]).includes(cb.value)});
     $("pcar").checked=!!p.car_ride;$("pcar-detail").style.display=p.car_ride?"block":"none";
@@ -1412,7 +1601,7 @@ async function viewPost(editDraft,editEvent){
     if($("plat").value&&$("plng").value){mp="https://www.google.com/maps?q="+$("plat").value+","+$("plng").value}
     else{const area=v("par");mp="https://www.google.com/maps/search/"+encodeURIComponent((area?area+" ":"")+v("ppl"))}
     const e={id:"u"+Date.now().toString(36),title:v("pt"),type:v("pty"),area:v("par"),place:v("ppl"),meeting_place:v("pmeet"),address:v("paddr"),date:v("pd"),time:v("ptm"),end:v("pen"),deadline_date:v("pdl_date"),deadline_time:v("pdl_time"),
-      fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
+      fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap,organizer_slots:Math.max(0,parseInt(v("porgslots"))||0),joined:1,org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),mapUrl:mp,
       items:v("pit")||"特になし",desc:v("pds")||"詳しくは当日お伝えします。",
       car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
       car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
@@ -1526,7 +1715,7 @@ async function viewPost(editDraft,editEvent){
       if(currentUser){
         const row={user_id:currentUser.id,title:e.title,type:e.type,area:e.area,place:e.place,meeting_place:e.meeting_place,address:e.address,
           map_url:e.mapUrl,date:e.date,time:e.time,end_time:e.end,fish:e.fish,level:e.level,
-          fee:e.fee,cap:e.cap,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
+          fee:e.fee,cap:e.cap,organizer_slots:e.organizer_slots||0,org:e.org,rental:e.rental,access:e.access,items:e.items,description:e.desc,
           car_ride:e.car_ride,car_model:e.car_model,car_seats:e.car_seats,car_pickup:e.car_pickup,car_pickup_addr:e.car_pickup_addr,car_pickup_lat:e.car_pickup_lat,car_pickup_lng:e.car_pickup_lng,car_pickup_date:e.car_pickup_date||null,car_pickup_time:e.car_pickup_time,car_fee:e.car_fee,emergency_phone:e.emergency_phone,deadline_date:e.deadline_date||null,deadline_time:e.deadline_time||null};
         if(editEvent){
           /* 既存イベントを更新 */
@@ -1783,6 +1972,19 @@ function viewMy(){
       return card(e)+(isDbApp?`<div style="text-align:center;margin:-8px 0 12px"><button class="cancel-app-btn btn" data-eid="${e.id}" style="background:var(--warn);border-color:var(--warn);color:#fff;font-size:13px;padding:6px 20px;font-weight:700">❌ 参加をキャンセル</button></div>`:"");
     }).join(""):`<div class="empty">まだ参加を希望した釣行はありません。<br><a href="#home">釣行を探す</a></div>`}</div>
   </div>
+  <section class="panel" style="margin-top:28px;border:2px solid #ff9800;border-radius:16px;padding:24px" id="alert-section">
+    <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">🔔 新着アラートメール</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.6">条件に合った新しい釣行が投稿されたら、メールでお知らせします。</p>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <label class="f" for="alert-area">エリア<select id="alert-area" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--surface)"><option value="">すべてのエリア</option>${areaOptions(_myAlert?_myAlert.area:"",false)}</select></label>
+      <label class="f" for="alert-type">釣り方<select id="alert-type" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--surface)"><option value="">すべての釣り方</option>${TYPES.map(t=>'<option value="'+esc(t)+'"'+(_myAlert&&_myAlert.type===t?' selected':'')+'>'+esc(t)+'</option>').join("")}</select></label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer"><input type="checkbox" id="alert-enabled" ${_myAlert&&_myAlert.enabled?"checked":""}> アラートを有効にする</label>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="btn" id="save-alert" type="button" style="font-size:14px;padding:8px 20px">保存</button>
+        <span class="note" id="alert-msg"></span>
+      </div>
+    </div>
+  </section>
   <section class="panel" style="margin-top:28px;border:2px solid var(--accent);border-radius:16px;padding:24px" id="plan-section">
     <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">🎣 主催者プラン</h2>
     <div id="plan-content">
@@ -1833,6 +2035,30 @@ function viewMy(){
     updateAuthUI();
     $("save-msg").innerHTML=`<span style="color:var(--ok)">保存しました</span>`;
     setTimeout(()=>{if($("save-msg"))$("save-msg").textContent=""},2000);
+  };
+  /* アラート設定保存 */
+  $("save-alert").onclick=async()=>{
+    if(!currentUser)return;
+    const area=$("alert-area").value;
+    const type=$("alert-type").value;
+    const enabled=$("alert-enabled").checked;
+    $("save-alert").disabled=true;$("save-alert").textContent="保存中…";
+    try{
+      if(_myAlert){
+        const {error}=await sbUpdate('alerts',{id:_myAlert.id},{area:area||null,type:type||null,enabled});
+        if(error)throw error;
+        _myAlert.area=area;_myAlert.type=type;_myAlert.enabled=enabled;
+      }else{
+        const row={user_id:currentUser.id,area:area||null,type:type||null,enabled};
+        const res=await sbInsert('alerts',row);
+        if(res&&res[0])_myAlert=res[0];
+      }
+      $("alert-msg").innerHTML=`<span style="color:var(--ok)">アラート設定を保存しました</span>`;
+    }catch(e){
+      $("alert-msg").innerHTML=`<span style="color:var(--warn)">保存に失敗しました</span>`;
+    }
+    $("save-alert").disabled=false;$("save-alert").textContent="保存";
+    setTimeout(()=>{if($("alert-msg"))$("alert-msg").textContent=""},2000);
   };
   /* Stripe決済後のメッセージ */
   const hashFull=location.hash.slice(1);
