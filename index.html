@@ -744,7 +744,7 @@ function viewEvent(id){
       </form>`:`<p class="note" style="text-align:center">伝言を投稿するには<a href="#login">ログイン</a>してください。</p>`}
     </section>
     ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
-    <section class="panel ${(mine.length||(myDbApp&&myDbApp.status==="approved"))?"ok":(myDbApp&&myDbApp.status==="pending")?"":"":""}" id="apply">
+    <section class="panel ${(mine.length||(myDbApp&&myDbApp.status==="approved"))?"ok":""}" id="apply">
       ${myDbApp?`<h2>${myDbApp.status==="approved"?"✅ 参加が承認されました":myDbApp.status==="rejected"?"❌ 参加がお断りされました":"⏳ 参加申し込み中（承認待ち）"}</h2>
         ${myDbApp.status==="rejected"?`<p style="margin:0 0 12px;color:var(--warn)">主催者がこの申し込みをお断りしました。</p>`:""}
         ${myDbApp.status==="pending"?`<p style="margin:0 0 12px;color:#e67e22">主催者の承認をお待ちください。承認されるとこの画面が更新されます。</p>`:""}
