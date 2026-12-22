@@ -464,7 +464,7 @@ async function loadApplications(){
     _dbApps={};
     (data||[]).forEach(r=>{
       if(!_dbApps[r.event_id])_dbApps[r.event_id]=[];
-      _dbApps[r.event_id].push({name:r.name,exp:r.experience,msg:r.message||"",at:new Date(r.created_at).getTime(),user_id:r.user_id});
+      _dbApps[r.event_id].push({name:r.name,exp:r.experience,msg:r.message||"",at:new Date(r.created_at).getTime(),user_id:r.user_id,status:r.status||"pending"});
     });
   }catch(e){console.error("applications取得例外:",e)}
 }
@@ -522,7 +522,7 @@ const pd=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 function events(){
   return SAMPLE.concat(S.posted).concat(_dbEvents).map(e=>{
     const localApps=(S.applied[e.id]||[]).length;
-    const dbApps=(_dbApps[e.id]||[]).length;
+    const dbApps=(_dbApps[e.id]||[]).filter(a=>a.status==="approved").length;
     return {...e,area:LEGACY[e.area]??e.area,access:e.access||ACC[e.id]||[],joined:(e.fromDB?0:e.joined)+localApps+dbApps};
   }).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 }
@@ -600,7 +600,7 @@ function viewLanding(){
   });
 }
 
-const F={q:"",area:"",level:"",type:"",acc:"",open:false};
+const F={q:"",area:"",level:"",type:"",acc:"",open:false,dateFrom:"",dateTo:""};
 function viewHome(){
   $app.innerHTML=`
   <section class="hero">
@@ -612,6 +612,8 @@ function viewHome(){
       <label class="f" for="area">都道府県<select id="area"><option value="">全国すべて</option>${areaOptions(F.area,true)}</select></label>
       <label class="f" for="level">レベル<select id="level"><option value="">すべて</option>${LEVELS.map(a=>`<option ${F.level===a?"selected":""}>${a}</option>`).join("")}</select></label>
       <label class="f" for="acc">集合手段<select id="acc"><option value="">すべて</option>${TRANSPORT.map(a=>`<option ${F.acc===a?"selected":""}>${a}</option>`).join("")}</select></label>
+      <label class="f" for="dateFrom">開催日（から）<input id="dateFrom" type="date" value="${F.dateFrom||""}"></label>
+      <label class="f" for="dateTo">開催日（まで）<input id="dateTo" type="date" value="${F.dateTo||""}"></label>
       <div class="full"><div class="f" style="margin-bottom:6px">釣り方</div><div class="chips" id="types">${["すべて",...TYPES].map(t=>`<button type="button" class="chip" data-t="${t==="すべて"?"":t}" aria-pressed="${(F.type||"")===(t==="すべて"?"":t)}">${t}</button>`).join("")}</div></div>
       <label class="toggle full" for="open"><input id="open" type="checkbox" ${F.open?"checked":""}>空きがある釣行だけ表示</label>
     </div>
@@ -633,7 +635,8 @@ function viewHome(){
     const today=new Date().toISOString().slice(0,10);
     const list=events().filter(e=>e.date>=today).filter(e=>
       (!q||[e.title,e.fish,e.place,e.type,e.area].join(" ").toLowerCase().includes(q))&&
-      (!F.area||e.area===F.area)&&(!F.level||e.level===F.level)&&(!F.type||e.type===F.type)&&(!F.acc||e.access.includes(F.acc))&&(!F.open||e.cap>e.joined));
+      (!F.area||e.area===F.area)&&(!F.level||e.level===F.level)&&(!F.type||e.type===F.type)&&(!F.acc||e.access.includes(F.acc))&&(!F.open||e.cap>e.joined)&&
+      (!F.dateFrom||e.date>=F.dateFrom)&&(!F.dateTo||e.date<=F.dateTo));
     $("count").textContent=list.length+"件";
     $("events").innerHTML=list.length?list.map(card).join(""):`<div class="empty">条件に合う釣行がありません。条件をゆるめるか、自分で募集を作ってみてください。<br><a href="#post">募集を作る</a></div>`;
   };
@@ -642,6 +645,8 @@ function viewHome(){
   $("level").onchange=e=>{F.level=e.target.value;upd()};
   $("acc").onchange=e=>{F.acc=e.target.value;upd()};
   $("open").onchange=e=>{F.open=e.target.checked;upd()};
+  $("dateFrom").onchange=e=>{F.dateFrom=e.target.value;upd()};
+  $("dateTo").onchange=e=>{F.dateTo=e.target.value;upd()};
   $("types").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;F.type=b.dataset.t;
     [...$("types").children].forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.t===F.type)));upd()};
   upd();
@@ -708,21 +713,25 @@ function viewEvent(id){
       </div>
     </section>
     ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
-    <section class="panel ${(mine.length||myDbApp)?"ok":""}" id="apply">
-      ${myDbApp?`<h2>✅ 参加を申し込み済みです</h2>
-        <div style="background:var(--bg);border-radius:10px;padding:14px;margin:12px 0;border:1px solid var(--line)">
+    <section class="panel ${(mine.length||(myDbApp&&myDbApp.status==="approved"))?"ok":(myDbApp&&myDbApp.status==="pending")?"":"":""}" id="apply">
+      ${myDbApp?`<h2>${myDbApp.status==="approved"?"✅ 参加が承認されました":myDbApp.status==="rejected"?"❌ 参加がお断りされました":"⏳ 参加申し込み中（承認待ち）"}</h2>
+        ${myDbApp.status==="rejected"?`<p style="margin:0 0 12px;color:var(--warn)">主催者がこの申し込みをお断りしました。</p>`:""}
+        ${myDbApp.status==="pending"?`<p style="margin:0 0 12px;color:#e67e22">主催者の承認をお待ちください。承認されるとこの画面が更新されます。</p>`:""}
+        <div style="background:var(--bg);border-radius:10px;padding:14px;margin:12px 0;border:1px solid ${myDbApp.status==="approved"?"var(--ok)":myDbApp.status==="rejected"?"var(--warn)":"#e67e22"}">
           <div style="font-size:13px;color:var(--muted);margin-bottom:4px">お名前</div>
           <div style="font-weight:700;margin-bottom:8px">${esc(myDbApp.name)}</div>
           <div style="font-size:13px;color:var(--muted);margin-bottom:4px">釣りの経験</div>
           <div style="font-weight:700;margin-bottom:8px">${esc(myDbApp.exp)}</div>
           ${myDbApp.msg?`<div style="font-size:13px;color:var(--muted);margin-bottom:4px">メッセージ</div><div style="font-weight:700">${esc(myDbApp.msg)}</div>`:""}
+          <div style="font-size:13px;color:var(--muted);margin-top:8px">ステータス: <b style="color:${myDbApp.status==="approved"?"var(--ok)":myDbApp.status==="rejected"?"var(--warn)":"#e67e22"}">${myDbApp.status==="approved"?"承認済み":myDbApp.status==="rejected"?"お断り":"承認待ち"}</b></div>
         </div>
-        <button type="button" id="cancel-apply-btn" data-eid="${e.id}" class="btn" style="background:var(--warn);border-color:var(--warn);color:#fff;width:100%;font-weight:800;margin-top:8px">❌ 参加をキャンセルする</button>
-        <p class="note" style="margin:8px 0 0;text-align:center">キャンセルすると主催者に通知されます。</p>`
+        ${myDbApp.status!=="rejected"?`<button type="button" id="cancel-apply-btn" data-eid="${e.id}" class="btn" style="background:var(--warn);border-color:var(--warn);color:#fff;width:100%;font-weight:800;margin-top:8px">❌ 参加をキャンセルする</button>
+        <p class="note" style="margin:8px 0 0;text-align:center">キャンセルすると主催者に通知されます。</p>`:""}`
       :mine.length?`<h2>参加希望を保存しました</h2><p style="margin:0">${esc(mine[mine.length-1].name)}さんの参加希望をこのブラウザに保存しました。試作版のため、主催者への通知は行われません。</p>`
       :e.paused?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">⏸ この釣行は現在募集を一時停止中です。</p>`
+      :(e.deadline_date&&new Date()>new Date(e.deadline_date+"T"+(e.deadline_time||"23:59")))?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">⏰ この釣行は募集を締め切りました。</p>`
       :(currentUser&&e.user_id&&isBlocked(e.user_id,currentUser.id))?`<h2>参加を希望する</h2><p style="margin:0;color:var(--warn)">この主催者の釣行には申し込みできません。</p>`
-      :left<=0?`<h2>参加を希望する</h2><p style="margin:0" class="note">この釣行は満員です。</p>`
+      :left<=0?`<h2>参加を希望する</h2><p style="margin:0" class="note">この釣行は満員（承認済み定員到達）です。</p>`
       :`<h2>参加を希望する</h2>
       <form class="form" id="af" novalidate>
         <label class="f" for="an">お名前(ニックネーム可)<input id="an" autocomplete="nickname" maxlength="30"></label>
@@ -735,16 +744,42 @@ function viewEvent(id){
     </section>
     ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?(()=>{
       const apps=_dbApps[e.id]||[];
+      const pendingApps=apps.filter(a=>a.status==="pending");
+      const approvedApps=apps.filter(a=>a.status==="approved");
+      const rejectedApps=apps.filter(a=>a.status==="rejected");
       return `<section class="panel"><h2>申し込み者一覧（主催者用）</h2>
-        ${apps.length?`<div style="display:flex;flex-direction:column;gap:12px">${apps.map(a=>{
+        ${apps.length?`
+        ${pendingApps.length?`<div style="margin-bottom:12px"><h3 style="font-size:15px;margin:0 0 8px;color:#e67e22">⏳ 承認待ち（${pendingApps.length}件）</h3><div style="display:flex;flex-direction:column;gap:12px">${pendingApps.map(a=>{
           const blocked=_dbBlocks.includes(a.user_id);
-          return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <div><b>${esc(a.name)}</b> <span class="note">(${esc(a.exp)})</span>${a.msg?`<div style="font-size:13px;margin-top:4px;color:var(--muted)">${esc(a.msg)}</div>`:""}</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${a.user_id?`<a href="#dm-${a.user_id}" class="btn ghost" style="font-size:12px;padding:4px 12px">💬 DMを送る</a>`:""}
-              ${a.user_id?`<button class="btn ${blocked?"ghost":"danger"}" style="font-size:12px;padding:4px 12px" data-block-uid="${a.user_id}" data-block-name="${esc(a.name)}">${blocked?"ブロック解除":"ブロック"}</button>`:""}
+          return `<div style="border:2px solid #e67e22;border-radius:12px;padding:12px;background:rgba(230,126,34,0.03)">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div><b>${esc(a.name)}</b> <span class="note">(${esc(a.exp)})</span>${a.msg?`<div style="font-size:13px;margin-top:4px;color:var(--muted)">${esc(a.msg)}</div>`:""}</div>
             </div>
-          </div>`}).join("")}</div>`:`<p class="note" style="margin:0">まだ申し込みはありません。</p>`}
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+              <button class="btn approve-btn" style="font-size:13px;padding:6px 16px;background:var(--ok);border-color:var(--ok);color:#fff;font-weight:800" data-uid="${a.user_id}" data-eid="${e.id}">✅ 承認</button>
+              <button class="btn reject-btn" style="font-size:13px;padding:6px 16px;background:var(--warn);border-color:var(--warn);color:#fff;font-weight:800" data-uid="${a.user_id}" data-eid="${e.id}">❌ お断り</button>
+              ${a.user_id?`<a href="#dm-${a.user_id}" class="btn ghost" style="font-size:12px;padding:6px 12px">💬 DMを送る</a>`:""}
+              ${a.user_id?`<button class="btn ${blocked?"ghost":"danger"}" style="font-size:12px;padding:6px 12px" data-block-uid="${a.user_id}" data-block-name="${esc(a.name)}">${blocked?"ブロック解除":"ブロック"}</button>`:""}
+            </div>
+          </div>`}).join("")}</div></div>`:""}
+        ${approvedApps.length?`<div style="margin-bottom:12px"><h3 style="font-size:15px;margin:0 0 8px;color:var(--ok)">✅ 承認済み（${approvedApps.length}名）</h3><div style="display:flex;flex-direction:column;gap:12px">${approvedApps.map(a=>{
+          const blocked=_dbBlocks.includes(a.user_id);
+          return `<div style="border:1px solid var(--ok);border-radius:12px;padding:12px;background:rgba(0,128,0,0.03)">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div><b>${esc(a.name)}</b> <span class="note">(${esc(a.exp)})</span>${a.msg?`<div style="font-size:13px;margin-top:4px;color:var(--muted)">${esc(a.msg)}</div>`:""}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn reject-btn" style="font-size:12px;padding:4px 12px;background:var(--warn);border-color:var(--warn);color:#fff" data-uid="${a.user_id}" data-eid="${e.id}">取り消し</button>
+                ${a.user_id?`<a href="#dm-${a.user_id}" class="btn ghost" style="font-size:12px;padding:4px 12px">💬 DMを送る</a>`:""}
+                ${a.user_id?`<button class="btn ${blocked?"ghost":"danger"}" style="font-size:12px;padding:4px 12px" data-block-uid="${a.user_id}" data-block-name="${esc(a.name)}">${blocked?"ブロック解除":"ブロック"}</button>`:""}
+              </div>
+            </div>
+          </div>`}).join("")}</div></div>`:""}
+        ${rejectedApps.length?`<div><h3 style="font-size:15px;margin:0 0 8px;color:var(--warn)">❌ お断り（${rejectedApps.length}名）</h3><div style="display:flex;flex-direction:column;gap:12px">${rejectedApps.map(a=>{
+          return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;opacity:0.6">
+            <div><b>${esc(a.name)}</b> <span class="note">(${esc(a.exp)})</span></div>
+            <div style="margin-top:6px"><button class="btn approve-btn ghost" style="font-size:12px;padding:4px 12px" data-uid="${a.user_id}" data-eid="${e.id}">承認に変更</button></div>
+          </div>`}).join("")}</div></div>`:""}`
+        :`<p class="note" style="margin:0">まだ申し込みはありません。</p>`}
       </section>`})():""}
     ${(currentUser&&e.fromDB&&e.user_id===currentUser.id)?`<section class="panel" style="border:1px solid var(--accent);background:var(--accent-soft)">
       <h2 style="color:var(--accent)">✏️ 募集内容を編集</h2>
@@ -774,6 +809,27 @@ function viewEvent(id){
       </section>`:""})():""}
   </div>`;
   /* ブロック/解除ボタン */
+  /* 承認ボタン */
+  document.querySelectorAll(".approve-btn").forEach(btn=>{
+    btn.onclick=async()=>{
+      const uid=btn.dataset.uid;const eid=btn.dataset.eid;
+      btn.disabled=true;btn.textContent="処理中…";
+      const {error}=await sbUpdate('applications',{event_id:eid,user_id:uid},{status:"approved"});
+      if(error){alert("承認に失敗しました: "+JSON.stringify(error));btn.disabled=false;return}
+      await loadAllData();viewEvent(id);
+    };
+  });
+  /* お断りボタン */
+  document.querySelectorAll(".reject-btn").forEach(btn=>{
+    btn.onclick=async()=>{
+      const uid=btn.dataset.uid;const eid=btn.dataset.eid;
+      if(!confirm("この申し込みをお断りしますか？"))return;
+      btn.disabled=true;btn.textContent="処理中…";
+      const {error}=await sbUpdate('applications',{event_id:eid,user_id:uid},{status:"rejected"});
+      if(error){alert("お断りに失敗しました: "+JSON.stringify(error));btn.disabled=false;return}
+      await loadAllData();viewEvent(id);
+    };
+  });
   document.querySelectorAll("[data-block-uid]").forEach(btn=>{
     btn.onclick=async()=>{
       const uid=btn.dataset.blockUid;const name=btn.dataset.blockName;
@@ -935,7 +991,7 @@ function viewEvent(id){
       $("apply-ok").disabled=true;$("apply-ok").textContent="送信中…";
       /* DB由来のイベントのみSupabaseに保存 */
       if(_supabase&&e.fromDB){
-        const row={event_id:e.id,user_id:currentUser?currentUser.id:null,name:name,experience:experience,message:message};
+        const row={event_id:e.id,user_id:currentUser?currentUser.id:null,name:name,experience:experience,message:message,status:"pending"};
         const {error}=await sbInsert('applications',row);
         if(error){console.error("申込エラー:",error);$("aerr").textContent="保存に失敗しました: "+error.message;acClean();return}
         /* 主催者に通知メールを送信（非同期・失敗してもOK） */
