@@ -1235,7 +1235,7 @@ async function viewPost(editDraft,editEvent){
     <div class="panel" style="text-align:center;padding:32px 16px">
       <div style="font-size:48px;margin-bottom:12px">🎣</div>
       <h2 style="margin:0 0 12px">主催者プランへの加入が必要です</h2>
-      <p style="margin:0 0 20px;color:#666">釣行の募集を作成するには、主催者プラン（月額¥980）への加入が必要です。</p>
+      <p style="margin:0 0 20px;color:#666">釣行の募集を作成するには、主催者プランへの加入が必要です。今なら2ヶ月無料！</p>
       <a href="#organizers" class="btn" style="display:inline-block;padding:12px 32px;font-size:16px">主催者プランの詳細を見る</a>
     </div>`;
     return;
@@ -1828,9 +1828,10 @@ function viewOrganizers(){
   <div class="plans">
     <div class="plan"><h2>参加者</h2><div class="price">無料</div>
       <ul><li>釣行の検索と閲覧</li><li>参加の申し込み</li><li>参加費は当日、主催者へ現地払い</li></ul></div>
-    <div class="plan pro"><h2>主催者プラン</h2><div class="price">¥980<small> / 月</small></div>
+    <div class="plan pro"><h2>主催者プラン</h2><div class="price" style="position:relative">¥980<small> / 月</small><span style="display:inline-block;background:#e53935;color:#fff;font-size:13px;font-weight:800;padding:3px 10px;border-radius:20px;margin-left:10px;vertical-align:middle">今なら2ヶ月無料！</span></div>
+      <p style="color:#e53935;font-weight:700;font-size:14px;margin:4px 0 8px">🎉 オープン記念：最初の2ヶ月間は無料でお試しいただけます</p>
       <ul><li>釣行の募集ページを作成(回数は無制限)</li><li>参加希望の受付と定員管理</li><li>初心者歓迎などのレベル表示</li></ul>
-      <button class="btn" id="org-plan-btn" type="button" style="width:100%;font-size:16px;padding:12px">主催者プランに申し込む</button>
+      <button class="btn" id="org-plan-btn" type="button" style="width:100%;font-size:16px;padding:12px">🎉 2ヶ月無料で始める</button>
       <span id="org-plan-msg" style="display:block;margin-top:8px;font-size:13px"></span></div>
   </div>
   <section class="panel" style="margin-top:16px"><h2>募集から釣行までの流れ</h2>
@@ -1988,13 +1989,13 @@ function viewMy(){
   <section class="panel" style="margin-top:28px;border:2px solid var(--accent);border-radius:16px;padding:24px" id="plan-section">
     <h2 style="font-size:20px;font-weight:900;margin-bottom:8px">🎣 主催者プラン</h2>
     <div id="plan-content">
-      <p style="line-height:1.7;margin:0 0 12px">月額 <b style="font-size:24px;color:var(--accent)">¥980</b> で釣行イベントの投稿が無制限に！</p>
+      <p style="line-height:1.7;margin:0 0 12px">月額 <b style="font-size:24px;color:var(--accent)">¥980</b> で釣行イベントの投稿が無制限に！<br><span style="color:#e53935;font-weight:700;font-size:14px">🎉 今なら最初の2ヶ月間は無料！</span></p>
       <ul style="line-height:1.9;padding-left:1.2em;margin:0 0 16px">
         <li>募集の作成・編集が無制限</li>
         <li>参加者管理ツールが使える</li>
         <li>主催者バッジが表示される</li>
       </ul>
-      <button class="btn" id="stripe-checkout" type="button" style="font-size:16px;padding:12px 32px">主催者プランに申し込む</button>
+      <button class="btn" id="stripe-checkout" type="button" style="font-size:16px;padding:12px 32px">🎉 2ヶ月無料で始める</button>
       <span id="stripe-msg" style="display:block;margin-top:8px;font-size:13px"></span>
     </div>
   </section>
@@ -2426,13 +2427,13 @@ function toggleChatbot(){
 }
 const faqData=[
   {keys:["料金","値段","価格","いくら","月額","費用","有料","無料","プラン"],
-   answer:"【料金について】\n\n🆓 参加者としての利用は<b>無料</b>です。\n\n💰 釣行を主催したい方は<b>主催者プラン（月額980円・税込）</b>をご利用ください。\n\n• 募集の作成・編集が無制限\n• 参加者管理ツールが使える\n• 主催者バッジが表示される\n\n決済はクレジットカード（Stripe経由）で、申込時に初回決済、以降毎月自動更新です。"},
+   answer:"【料金について】\n\n🆓 参加者としての利用は<b>無料</b>です。\n\n💰 釣行を主催したい方は<b>主催者プラン（月額980円・税込）</b>をご利用ください。\n\n🎉 <b>今ならオープン記念で最初の2ヶ月間は無料！</b>\n\n• 募集の作成・編集が無制限\n• 参加者管理ツールが使える\n• 主催者バッジが表示される\n\n決済はクレジットカード（Stripe経由）で、2ヶ月の無料期間終了後に月額980円の自動更新となります。"},
   {keys:["解約","キャンセル","退会","やめ","止め","解除","返金"],
    answer:"【解約方法】\n\n1. ログインして<b>マイページ</b>を開く\n2. ページ下部の「🎣 主催者プラン」セクションへ\n3.「<b>プランを解約する</b>」をクリック\n4.「解約手続きへ進む」でStripeの管理画面へ\n5. キャンセルを確定\n\n⚠️ 日割り返金は行っておりません。解約後も<b>当月末まで</b>ご利用いただけます。いつでも再有効化も可能です。"},
   {keys:["個人情報","プライバシー","メール","情報","保護","データ"],
    answer:"【個人情報の取り扱い】\n\nフィッシングオフでは、サービス提供に必要な情報を除き、個人が特定される情報の収集を極力避けています。\n\n🔒 メールアドレスや電話番号等の個人情報を<b>第三者に譲渡・販売することはありません</b>。\n\n詳しくは <a href='#privacy' onclick='toggleChatbot()'>プライバシーポリシー</a> をご覧ください。"},
   {keys:["使い方","方法","やり方","参加","申し込","はじめ","始め","登録","ログイン"],
-   answer:"【使い方】\n\n<b>🔍 釣行を探す場合：</b>\n1. トップページで釣行を検索\n2. 気になる釣行をクリック\n3.「参加を希望する」ボタンで申し込み\n※ アカウント登録（無料）が必要です\n\n<b>🎣 釣行を主催する場合：</b>\n1. 主催者プラン（月額980円）に加入\n2.「募集を作る」から釣行情報を入力\n3. 参加希望者からの申し込みを管理"},
+   answer:"【使い方】\n\n<b>🔍 釣行を探す場合：</b>\n1. トップページで釣行を検索\n2. 気になる釣行をクリック\n3.「参加を希望する」ボタンで申し込み\n※ アカウント登録（無料）が必要です\n\n<b>🎣 釣行を主催する場合：</b>\n1. 主催者プラン（今なら2ヶ月無料）に加入\n2.「募集を作る」から釣行情報を入力\n3. 参加希望者からの申し込みを管理"},
   {keys:["トラブル","事故","怪我","けが","責任","安全","禁止","違反","迷惑","通報","ブロック"],
    answer:"【トラブル・安全について】\n\n⚠️ フィッシングオフは釣行のマッチングプラットフォームです。\n\n• 釣行中の事故・怪我については<b>運営者は責任を負いません</b>\n• 利用者間のトラブルの仲裁義務はありません\n• 安全管理は参加者・主催者の自己責任です\n\n🚫 <b>禁止事項：</b>\n• 営業・勧誘行為（宗教、投資、マルチ等）\n• 迷惑行為やハラスメント\n• 虚偽情報の登録\n\n迷惑ユーザーはブロック機能で対応できます。"},
   {keys:["お問い合わせ","問い合わせ","連絡","メール","サポート","相談"],
