@@ -715,7 +715,7 @@ function viewEvent(id){
        :e.car_pickup?`<a class="btn" style="margin-top:12px" href="https://www.google.com/maps/search/${encodeURIComponent(e.car_pickup)}" target="_blank" rel="noopener noreferrer">乗車場所の地図を開く</a>`:""}
     </section>`:""}
     <section class="panel"><h2>詳細情報</h2><p style="margin:0 0 14px;white-space:pre-wrap">${esc(e.desc)}</p>
-      <div class="org"><div class="avatar" aria-hidden="true">${esc([...e.org][0])}</div><div><b>${esc(e.org)}</b><div class="note">主催者</div></div></div>
+      <a href="#user-${e.user_id}" class="org" style="text-decoration:none;color:inherit;cursor:pointer"><div class="avatar" aria-hidden="true">${esc([...e.org][0])}</div><div><b style="color:var(--accent)">${esc(e.org)}</b><div class="note">主催者 · プロフィールを見る →</div></div></a>
       ${e.emergency_phone&&mine.length?`<div style="margin-top:12px;padding:10px 14px;background:var(--accent-soft);border-radius:10px;border-left:4px solid var(--accent)"><div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px">📞 緊急連絡先</div><a href="tel:${esc(e.emergency_phone)}" style="font-size:16px;font-weight:700;color:var(--fg);text-decoration:none">${esc(e.emergency_phone)}</a></div>`:""}
       <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px" id="contact-org">
         <h3 style="font-size:16px;margin:0 0 8px">💬 主催者にメッセージを送る</h3>
@@ -743,7 +743,7 @@ function viewEvent(id){
         <button class="btn" type="submit" id="dengon-btn" style="width:100%">伝言を投稿する</button>
       </form>`:`<p class="note" style="text-align:center">伝言を投稿するには<a href="#login">ログイン</a>してください。</p>`}
     </section>
-    ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 ${esc(e.org)}さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
+    ${(()=>{const others=_dbEvents.filter(o=>o.user_id===e.user_id&&o.id!==e.id&&(!o.date||o.date>=new Date().toISOString().slice(0,10))&&!o.paused);return others.length?`<section class="panel"><h2>🎣 <a href="#user-${e.user_id}" style="color:inherit;text-decoration:none">${esc(e.org)}</a>さんは他にもこんなフィッシングオフを開催しています</h2><div class="events" style="margin-top:12px">${others.map(o=>card(o)).join("")}</div></section>`:""})()}
     <section class="panel ${(mine.length||(myDbApp&&myDbApp.status==="approved"))?"ok":""}" id="apply">
       ${myDbApp?`<h2>${myDbApp.status==="approved"?"✅ 参加が承認されました":myDbApp.status==="rejected"?"❌ 参加がお断りされました":"⏳ 参加申し込み中（承認待ち）"}</h2>
         ${myDbApp.status==="rejected"?`<p style="margin:0 0 12px;color:var(--warn)">主催者がこの申し込みをお断りしました。</p>`:""}
@@ -2129,6 +2129,62 @@ function viewMy(){
     S={posted:[],applied:{}};save();viewMy()};
 }
 
+/* ---------- 主催者プロフィール ---------- */
+function viewUserProfile(userId){
+  /* この主催者のイベント一覧を取得 */
+  const orgEvents=_dbEvents.filter(e=>e.user_id===userId);
+  const orgName=orgEvents.length?orgEvents[0].org:"ユーザー";
+  const initial=[...orgName][0]||"?";
+  /* 開催回数 */
+  const totalEvents=orgEvents.length;
+  const futureEvents=orgEvents.filter(e=>!e.paused&&(!e.date||e.date>=new Date().toISOString().slice(0,10)));
+  const pastEvents=orgEvents.filter(e=>e.date&&e.date<new Date().toISOString().slice(0,10));
+  /* レビュー集計 */
+  let allReviews=[];
+  orgEvents.forEach(e=>{if(_dbReports[e.id])allReviews=allReviews.concat(_dbReports[e.id])});
+  const avgRating=allReviews.length?(allReviews.reduce((s,r)=>s+r.rating,0)/allReviews.length).toFixed(1):"—";
+  /* アバター: Storageから試みる（jpg,png,webp） */
+  const avatarBase=SB_URL+"/storage/v1/object/public/avatars/"+userId+"/avatar";
+  const avatarId="profile-avatar-img-"+userId;
+  $app.innerHTML=`
+  <div class="card-detail" style="max-width:600px;margin:0 auto">
+    <section class="panel" style="text-align:center;padding:32px 20px">
+      <div id="${avatarId}" style="margin:0 auto 16px;width:80px;height:80px">
+        <div class="profile-avatar" style="width:80px;height:80px;font-size:32px;margin:0 auto">${esc(initial.toUpperCase())}</div>
+      </div>
+      <h1 style="font-size:22px;margin:0 0 4px">${esc(orgName)}</h1>
+      <div class="note">主催者</div>
+      <div style="display:flex;gap:24px;justify-content:center;margin-top:16px">
+        <div style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--accent)">${totalEvents}</div><div class="note">開催数</div></div>
+        <div style="text-align:center"><div style="font-size:24px;font-weight:800;color:#f9a825">${avgRating}</div><div class="note">平均評価</div></div>
+        <div style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--ok)">${allReviews.length}</div><div class="note">レビュー数</div></div>
+      </div>
+    </section>
+    ${futureEvents.length?`<section class="panel"><h2>🎣 募集中のフィッシングオフ</h2><div class="events" style="margin-top:12px">${futureEvents.map(o=>card(o)).join("")}</div></section>`:""}
+    ${pastEvents.length?`<section class="panel"><h2>📋 過去のフィッシングオフ</h2><div class="events" style="margin-top:12px">${pastEvents.slice(0,10).map(o=>card(o)).join("")}</div>${pastEvents.length>10?`<p class="note" style="text-align:center;margin-top:8px">他${pastEvents.length-10}件</p>`:""}</section>`:""}
+    ${allReviews.length?`<section class="panel"><h2>⭐ 参加者のレビュー</h2><div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">${allReviews.slice(0,10).map(r=>`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)">
+      <div style="margin-bottom:4px">${"⭐".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div>
+      <div style="font-size:14px;white-space:pre-wrap">${esc(r.comment)}</div>
+      <div class="note" style="margin-top:6px">${esc(r.name)} · ${new Date(r.at).toLocaleDateString("ja-JP")}</div>
+    </div>`).join("")}</div>${allReviews.length>10?`<p class="note" style="text-align:center;margin-top:8px">他${allReviews.length-10}件のレビュー</p>`:""}</section>`:`<section class="panel"><p class="note" style="text-align:center;margin:0">まだレビューはありません</p></section>`}
+    <div style="text-align:center;margin:20px 0"><a href="#home" style="color:var(--accent);font-weight:700;text-decoration:none">← イベント一覧に戻る</a></div>
+  </div>`;
+  /* アバター画像をStorageから非同期で試す */
+  const exts=["jpg","png","webp"];
+  (async()=>{
+    for(const ext of exts){
+      try{
+        const res=await fetch(avatarBase+"."+ext,{method:"HEAD"});
+        if(res.ok){
+          const el=document.getElementById(avatarId);
+          if(el) el.innerHTML=`<img src="${avatarBase+"."+ext}?t=${Date.now()}" alt="${esc(orgName)}" style="width:80px;height:80px;border-radius:50%;object-fit:cover">`;
+          break;
+        }
+      }catch(e){}
+    }
+  })();
+}
+
 /* ---------- DM（ダイレクトメッセージ）---------- */
 async function viewDM(h){
   if(!currentUser){location.hash="login";return}
@@ -2408,6 +2464,7 @@ async function route(){
   else if(h==="tokusho")viewTokusho();
   else if(h==="reset-pw")viewResetPw();
   else if(h==="my")viewMy();
+  else if(h.startsWith("user-")){viewUserProfile(h.slice(5));r="home"}
   else if(h.startsWith("dm"))viewDM(h);
   else if(h==="home"){viewHome();r="home"}
   else if(h==="landing"){viewLanding();r="landing"}
