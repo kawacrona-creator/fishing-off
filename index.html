@@ -1335,6 +1335,7 @@ async function viewPost(editDraft,editEvent){
       <label class="f" for="pcarmodel">車種<input id="pcarmodel" maxlength="40" placeholder="例: トヨタ ハイエース、日産 セレナ"></label>
       <label class="f" for="pcarseat">同乗可能人数<input id="pcarseat" type="number" min="1" max="10" value="3" inputmode="numeric" style="max-width:120px"></label>
       <label class="f" for="pcarpickup">乗車場所<input id="pcarpickup" maxlength="80" placeholder="例: JR鶴見駅 東口ロータリー"></label>
+      <label class="toggle" for="pcarsameaddr"><input id="pcarsameaddr" type="checkbox">集合場所と同じ住所を使う</label>
       <label class="f" for="pcarpickupaddr">乗車場所の住所（入力すると地図が表示されます）<input id="pcarpickupaddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区鶴見中央1丁目"></label>
       <div id="pcarmap" style="display:none;border-radius:10px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)"><div id="pcarmap-inner" style="width:100%;height:220px"></div></div>
       <input type="hidden" id="pcarlat"><input type="hidden" id="pcarlng">
@@ -1501,6 +1502,26 @@ async function viewPost(editDraft,editEvent){
   /* 主催者の車チェックボックスで詳細欄の表示切替 */
   $("pcar").onchange=()=>{$("pcar-detail").style.display=$("pcar").checked?"block":"none"};
   if($("pcar").checked)$("pcar-detail").style.display="block";
+  /* 「集合場所と同じ」チェックボックス */
+  $("pcarsameaddr").onchange=()=>{
+    if($("pcarsameaddr").checked){
+      const addr=$("paddr").value.trim();
+      const pickup=$("pmeet").value.trim();
+      if(addr){$("pcarpickupaddr").value=addr;$("pcarpickupaddr").dispatchEvent(new Event("input"))}
+      if(pickup&&!$("pcarpickup").value.trim())$("pcarpickup").value=pickup;
+      $("pcarpickupaddr").readOnly=true;$("pcarpickupaddr").style.opacity="0.6";
+    } else {
+      $("pcarpickupaddr").readOnly=false;$("pcarpickupaddr").style.opacity="1";
+    }
+    _savePostDraft();
+  };
+  /* 集合場所の住所が変わったら同期 */
+  $("paddr").addEventListener("input",()=>{
+    if($("pcarsameaddr").checked){
+      $("pcarpickupaddr").value=$("paddr").value.trim();
+      $("pcarpickupaddr").dispatchEvent(new Event("input"));
+    }
+  });
   /* 乗車場所の住所→地図表示 */
   let _carMapTimer,_carMap,_carMarker;
   function showCarMapAt(lat,lng){
