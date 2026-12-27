@@ -1732,6 +1732,13 @@ async function viewPost(editDraft,editEvent){
     const v=id=>$(id).value.trim();
     const miss=[["pt","タイトル"],["ppl","釣り場"],["pd","日付"],["pog","主催者名"]].find(([i])=>!v(i));
     if(miss){$("perr").textContent=miss[1]+"を入力してください。";$(miss[0]).focus();return}
+    /* 締め切り日が開催日より後でないかチェック */
+    if(v("pdl_date")&&v("pd")){
+      const eventDate=v("pd");
+      const dlDate=v("pdl_date");
+      if(dlDate>eventDate){$("perr").textContent="募集締め切り日は開催日より前の日付を設定してください。";$("pdl_date").focus();return}
+      if(dlDate===eventDate&&v("pdl_time")&&v("ptm")&&v("pdl_time")>v("ptm")){$("perr").textContent="募集締め切り時間は集合時間より前の時間を設定してください。";$("pdl_time").focus();return}
+    }
     const cap=Math.max(2,Math.min(40,parseInt(v("pcap"))||6));
     /* 地図URL: 座標があれば座標、なければ場所名で検索 */
     let mp="";
