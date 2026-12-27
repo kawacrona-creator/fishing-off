@@ -1283,7 +1283,7 @@ async function viewPost(editDraft,editEvent){
   <p class="note" style="margin:0 0 16px"><span style="color:var(--ok)">✓</span> ${esc(currentUser.name||currentUser.email)} でログイン中</p>
   ${(()=>{const _copyLocal=S.posted.map((p,i)=>({key:"local:"+i,label:p.date+" "+p.title}));const _copyDb=currentUser?_dbEvents.filter(e=>e.fromDB&&e.user_id===currentUser.id).map((e,i)=>({key:"db:"+i,label:e.date+" "+e.title})):[];const _copyAll=[..._copyDb,..._copyLocal];return _copyAll.length?`<div class="panel" style="margin-bottom:12px;padding:12px 16px"><label class="f" for="pcopy" style="margin:0">過去の開催からコピー<select id="pcopy"><option value="">選択してください</option>${_copyDb.length?`<optgroup label="Supabase保存済み">${_copyDb.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}${_copyLocal.length?`<optgroup label="ローカル保存">${_copyLocal.map(o=>`<option value="${o.key}">${o.label}</option>`).join("")}</optgroup>`:""}</select></label></div>`:"";})()}
   <form class="panel form" id="pf" novalidate>
-    <label class="f" for="pt">タイトル<input id="pt" maxlength="60" placeholder="例: 大黒で朝のサビキ釣り。初心者歓迎"></label>
+    <label class="f" for="pt">タイトル<input id="pt" maxlength="60" placeholder="例: 名古屋 新川河口 ナイトシーバス 餌釣りOK 高畑駅集合 車同乗して釣行"></label>
     <div class="grid2">
       <label class="f" for="pty">釣り方<select id="pty">${opt(TYPES)}</select></label>
       <label class="f" for="par">都道府県<select id="par">${areaOptions("神奈川県",false)}</select></label>
