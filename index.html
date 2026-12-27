@@ -1347,7 +1347,7 @@ async function viewPost(editDraft,editEvent){
     </div>
     <label class="toggle" for="prent"><input id="prent" type="checkbox">竿・仕掛けの貸し出しあり</label>
     <label class="f" for="pit">持ち物<input id="pit" maxlength="120" placeholder="例: 防寒着、クーラーボックス、帽子"></label>
-    <label class="f" for="pds">詳細情報<textarea id="pds" maxlength="500" placeholder="例: 初心者〜中級者向け。集合は駐車場入口付近。駐車場あり(1日500円)。参加費は当日現地で現金払い。"></textarea></label>
+    <label class="f" for="pds">詳細情報<textarea id="pds" maxlength="1500" placeholder="楽しい釣行にしましょう！&#10;&#10;初心者の方も大歓迎です。道具の使い方や釣り方も丁寧にお教えします。&#10;釣り場は名古屋 新川 河口です。&#10;集合場所は高畑駅出口４です。07:00に現地集合でお願いします。車で同乗しましょう。&#10;解散は12:00頃を予定しています。&#10;狙う魚はシーバスです。&#10;釣り方はルアーで楽しみます。&#10;参加費は400円です（ガソリン割り勘当日現地でお支払いください）。&#10;アクセスは電車・自転車・徒歩・車が利用できます。&#10;竿・仕掛けの貸し出しがありますので、道具がなくても参加できます。&#10;主催者の車で同乗可能です（2名まで）。車種はトヨタ プリウスα ブラックです。同乗料金は1200円です。乗車場所は集合場所 同上です。07:05に乗車場所に集合してください。&#10;持ち物: 釣竿、小物&#10;定員2名ですので、お早めにお申し込みください。&#10;雨天でもレインコート着て決行します&#10;楽しい一日にしましょう！"></textarea></label>
     <button type="button" id="ai-gen" style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-4px 0 8px">✨ AIで詳細文を生成</button>
     <label class="f" for="pog">主催者名(ニックネーム可)<input id="pog" maxlength="30" autocomplete="nickname" value="${currentUser?esc(currentUser.name):""}"></label>
     <label class="f" for="ptel">主催者 緊急連絡先（電話番号）<input id="ptel" type="tel" maxlength="20" inputmode="tel" placeholder="例: 090-1234-5678" autocomplete="tel"></label>
