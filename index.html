@@ -1919,6 +1919,8 @@ async function viewPost(editDraft,editEvent){
         } else {
           const {data,error}=await sbInsert('events',row);
           if(error){console.error("投稿エラー:",error);$("perr").textContent="保存に失敗しました: "+error.message;cleanup();return}
+          /* 主催者に確認メール送信 */
+          try{await fetch(SB_URL+"/functions/v1/quick-task",{method:"POST",headers:{"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},body:JSON.stringify({type:"post-confirm",event_id:data.id,event_title:e.title,event_date:e.date,event_time:e.time,event_area:e.area,event_place:e.place,organizer_email:currentUser.email,organizer_name:e.org})})}catch(ex){console.log("確認メール送信スキップ:",ex)}
           await loadAllData();
           if(_editingDraftIdx>=0){S.drafts.splice(_editingDraftIdx,1);save()}
           try{sessionStorage.removeItem("fishing_off_post_draft")}catch(e){}
