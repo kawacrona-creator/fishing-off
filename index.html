@@ -246,6 +246,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px;border-top:1px solid 
     <nav id="nav">
       <a href="#landing" data-r="landing">ホーム</a>
           <a href="#home" data-r="home">釣行を探す</a>
+      <a href="#past" data-r="past">過去の開催</a>
       <a href="#organizers" data-r="organizers">主催者の方へ</a>
       <a href="#my" data-r="my">マイページ</a>
       <a href="#post" data-r="post" class="cta">募集を作る</a>
@@ -503,7 +504,7 @@ async function loadReports(){
     _dbReports={};
     (data||[]).forEach(r=>{
       if(!_dbReports[r.event_id])_dbReports[r.event_id]=[];
-      _dbReports[r.event_id].push({id:r.id,user_id:r.user_id,name:r.name||"",comment:r.comment||"",rating:r.rating||0,at:new Date(r.created_at).getTime()});
+      _dbReports[r.event_id].push({id:r.id,user_id:r.user_id,name:r.name||"",comment:r.comment||"",rating:r.rating||0,photo_url:r.photo_url||"",at:new Date(r.created_at).getTime()});
     });
   }catch(e){console.error("reports取得例外:",e)}
 }
@@ -708,6 +709,46 @@ function viewHome(){
   upd();
 }
 
+function viewPast(){
+  const today=new Date().toISOString().slice(0,10);
+  const pastList=events().filter(e=>e.date<today).sort((a,b)=>b.date.localeCompare(a.date));
+  $app.innerHTML=`
+  <a class="back" href="#home">&larr; 釣行一覧に戻る</a>
+  <section style="margin-top:12px">
+    <h1 style="font-size:22px;font-weight:900;margin-bottom:4px">📋 過去のフィッシングオフ</h1>
+    <p class="note" style="margin:0 0 16px">終了した釣行の一覧です。クリックすると釣果レポートや感想を見ることができます。</p>
+    <div class="search" role="search" style="margin-bottom:16px">
+      <label class="f" for="past-q">キーワード<input id="past-q" type="search" placeholder="例: アジ、シーバス、大黒"></label>
+      <label class="f" for="past-area">都道府県<select id="past-area"><option value="">全国すべて</option>${areaOptions("",true)}</select></label>
+    </div>
+    <div class="listhead"><h2>終了した釣行</h2><span class="count" id="past-count"></span></div>
+    <div class="events" id="past-events"></div>
+  </section>`;
+  const updPast=()=>{
+    const q=($("past-q")?.value||"").trim().toLowerCase();
+    const area=$("past-area")?.value||"";
+    const filtered=pastList.filter(e=>
+      (!q||[e.title,e.fish,e.place,e.type,e.area].join(" ").toLowerCase().includes(q))&&
+      (!area||e.area===area));
+    $("past-count").textContent=filtered.length+"件";
+    $("past-events").innerHTML=filtered.length?filtered.map(e=>{
+      const reports=_dbReports[e.id]||[];
+      const hasPhotos=reports.some(r=>r.photo_url);
+      return `<a href="#event-${e.id}" class="card" style="text-decoration:none;color:inherit;display:block;position:relative">
+        <div class="badges"><span class="badge">${esc(e.type)}</span><span class="badge lv">${esc(e.level)}</span>
+        ${reports.length?`<span class="badge" style="background:var(--ok);color:#fff">レポート${reports.length}件</span>`:""}
+        ${hasPhotos?`<span class="badge" style="background:#1976d2;color:#fff">📷写真あり</span>`:""}</div>
+        <h3>${esc(e.title)}</h3>
+        <div class="note">${esc(e.area)} · ${e.date} · ${esc(e.place)}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">主催: ${esc(e.org)} · 参加${e.joined}名</div>
+        ${reports.length?`<div style="margin-top:6px;font-size:13px;color:var(--accent)">平均 ${"⭐".repeat(Math.round(reports.reduce((s,r)=>s+r.rating,0)/reports.length))} (${reports.length}件のレポート)</div>`:""}
+      </a>`}).join(""):`<div class="empty">過去の釣行はまだありません。</div>`;
+  };
+  $("past-q").oninput=updPast;
+  $("past-area").onchange=updPast;
+  updPast();
+}
+
 function viewEvent(id){
   const e=byId(id);
   if(!e){$app.innerHTML=`<div class="empty" style="margin-top:24px">この釣行は見つかりませんでした。<br><a href="#home">一覧に戻る</a></div>`;return}
@@ -899,6 +940,7 @@ function viewEvent(id){
         ${reports.length?`<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px">${reports.map(r=>`<div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>${esc(r.name)}</b><span style="font-size:12px;color:var(--muted)">${msgTime(r.at)}</span></div>
           <div style="margin-bottom:4px">${"⭐".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div>
+          ${r.photo_url?`<div style="margin:8px 0"><img src="${esc(r.photo_url)}" alt="釣果写真" style="max-width:100%;max-height:300px;border-radius:10px;object-fit:cover;cursor:pointer" onclick="window.open('${esc(r.photo_url)}','_blank')"></div>`:""}
           <div style="white-space:pre-wrap;line-height:1.6">${esc(r.comment)}</div>
         </div>`).join("")}</div>`:`<p class="note" style="margin:0 0 12px">まだレポートはありません。${isPast?"参加した方はぜひ感想を投稿してください！":""}</p>`}
         ${isPast&&isParticipant&&!alreadyReported?`<form id="report-form" style="margin-top:12px">
@@ -906,6 +948,10 @@ function viewEvent(id){
             <div id="report-stars" style="font-size:28px;cursor:pointer;display:flex;gap:4px">${[1,2,3,4,5].map(n=>`<span data-star="${n}" style="color:var(--muted)">☆</span>`).join("")}</div>
             <input type="hidden" id="report-rating" value="0">
           </div>
+          <label class="f" for="report-photo">📷 釣果写真（任意）
+            <input type="file" id="report-photo" accept="image/*" style="margin-top:4px">
+            <div id="report-photo-preview" style="margin-top:8px"></div>
+          </label>
           <label class="f" for="report-comment">感想・釣果報告<textarea id="report-comment" maxlength="500" rows="3" placeholder="例: アジが10匹釣れました！天気も良くて最高でした。"></textarea></label>
           <div class="err" id="report-err" role="alert"></div>
           <button class="btn" type="submit" style="width:100%;font-weight:800;margin-top:8px">レポートを投稿する</button>
@@ -975,6 +1021,17 @@ function viewEvent(id){
     $("report-stars").onmouseleave=()=>{
       $("report-stars").querySelectorAll("[data-star]").forEach(s=>{s.textContent=parseInt(s.dataset.star)<=selectedRating?"⭐":"☆";s.style.color=parseInt(s.dataset.star)<=selectedRating?"":"var(--muted)"})};
   }
+  if($("report-photo")){
+    $("report-photo").onchange=(ev)=>{
+      const file=ev.target.files[0];
+      const preview=$("report-photo-preview");
+      if(!file){preview.innerHTML="";return}
+      if(file.size>5*1024*1024){preview.innerHTML='<span style="color:var(--warn);font-size:13px">ファイルサイズは5MB以下にしてください</span>';ev.target.value="";return}
+      const reader=new FileReader();
+      reader.onload=(e)=>{preview.innerHTML=`<img src="${e.target.result}" style="max-width:200px;max-height:150px;border-radius:8px;object-fit:cover">`};
+      reader.readAsDataURL(file);
+    };
+  }
   if($("report-form")){
     $("report-form").onsubmit=async(ev)=>{
       ev.preventDefault();
@@ -985,7 +1042,21 @@ function viewEvent(id){
       if(!rateLimit("report",5000))return;
       const btn=$("report-form").querySelector("button[type=submit]");
       btn.disabled=true;btn.textContent="投稿中…";
-      const row={event_id:e.id,user_id:currentUser.id,name:currentUser.name,comment:comment,rating:rating};
+      let photo_url="";
+      const photoFile=$("report-photo")?.files[0];
+      if(photoFile){
+        try{
+          const ext=photoFile.name.split(".").pop()||"jpg";
+          const path=`reports/${e.id}/${currentUser.id}_${Date.now()}.${ext}`;
+          const {data:upData,error:upErr}=await _supabase.storage.from("report-photos").upload(path,photoFile,{contentType:photoFile.type,upsert:false});
+          if(upErr)throw upErr;
+          const {data:urlData}=_supabase.storage.from("report-photos").getPublicUrl(path);
+          photo_url=urlData.publicUrl;
+        }catch(ue){
+          $("report-err").textContent="写真のアップロードに失敗しました: "+ue.message;btn.disabled=false;btn.textContent="レポートを投稿する";return;
+        }
+      }
+      const row={event_id:e.id,user_id:currentUser.id,name:currentUser.name,comment:comment,rating:rating,photo_url:photo_url||null};
       const {error}=await sbInsert('reports',row);
       if(error){$("report-err").textContent="投稿に失敗しました: "+error.message;btn.disabled=false;btn.textContent="レポートを投稿する";return}
       await loadReports();viewEvent(id);
@@ -2602,6 +2673,7 @@ async function route(){
     if(ev&&ev.user_id===currentUser.id){await viewPost(undefined,ev)}
     else{location.hash="home"}
   }
+  else if(h==="past"){viewPast();r="past"}
   else if(h==="organizers")viewOrganizers();
   else if(h==="privacy")viewPrivacy();
   else if(h==="terms")viewTerms();
