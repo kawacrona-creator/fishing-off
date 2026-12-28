@@ -1529,8 +1529,10 @@ async function viewPost(editDraft,editEvent){
       document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(dr.access||[]).includes(cb.value)});
       $("pcar").checked=!!dr.car_ride;$("pcar-detail").style.display=dr.car_ride?"block":"none";
       if(dr.car_ride){$("pcarmodel").value=dr.car_model||"";$("pcarseat").value=dr.car_seats||3;$("pcarpickup").value=dr.car_pickup||"";$("pcarpickupaddr").value=dr.car_pickup_addr||"";$("pcarlat").value=dr.car_pickup_lat||"";$("pcarlng").value=dr.car_pickup_lng||"";$("pcardate").value=dr.car_pickup_date||"";$("pcartime").value=dr.car_pickup_time||"06:30";$("pcarfee").value=dr.car_fee||0;
-        if(dr.car_pickup_addr&&dr.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
-      if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+        if(dr.car_pickup_lat&&dr.car_pickup_lng)setTimeout(()=>showCarMapAt(parseFloat(dr.car_pickup_lat),parseFloat(dr.car_pickup_lng),!!dr.car_map_locked),800);
+        else if(dr.car_pickup_addr&&dr.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
+      if(dr.map_lat&&dr.map_lng)setTimeout(()=>showMapAt(parseFloat(dr.map_lat),parseFloat(dr.map_lng),!!dr.map_locked),500);
+      else if(dr.address&&dr.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
     }
   }
   /* 既存イベント編集: フォームに値をセット */
@@ -1543,8 +1545,10 @@ async function viewPost(editDraft,editEvent){
     document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=(ee.access||[]).includes(cb.value)});
     $("pcar").checked=!!ee.car_ride;$("pcar-detail").style.display=ee.car_ride?"block":"none";
     if(ee.car_ride){$("pcarmodel").value=ee.car_model||"";$("pcarseat").value=ee.car_seats||3;$("pcarpickup").value=ee.car_pickup||"";$("pcarpickupaddr").value=ee.car_pickup_addr||"";$("pcarlat").value=ee.car_pickup_lat||"";$("pcarlng").value=ee.car_pickup_lng||"";$("pcardate").value=ee.car_pickup_date||"";$("pcartime").value=ee.car_pickup_time||"06:30";$("pcarfee").value=ee.car_fee||0;
-      if(ee.car_pickup_addr&&ee.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
-    if(ee.address&&ee.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
+      if(ee.car_pickup_lat&&ee.car_pickup_lng)setTimeout(()=>showCarMapAt(parseFloat(ee.car_pickup_lat),parseFloat(ee.car_pickup_lng),true),800);
+      else if(ee.car_pickup_addr&&ee.car_pickup_addr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800)}
+    if(ee.map_url&&$("plat").value&&$("plng").value)setTimeout(()=>showMapAt(parseFloat($("plat").value),parseFloat($("plng").value),true),500);
+    else if(ee.address&&ee.address.length>=2)setTimeout(()=>$("paddr").dispatchEvent(new Event("input")),500);
   }
   /* 下書き保存ボタン */
   if($("save-draft")) $("save-draft").onclick=()=>{
@@ -1553,8 +1557,8 @@ async function viewPost(editDraft,editEvent){
       fish:v("pf2"),level:v("plv"),fee:Math.max(0,parseInt(v("pfee"))||0),cap:Math.max(2,Math.min(40,parseInt(v("pcap"))||6)),organizer_slots:Math.max(0,parseInt(v("porgslots"))||0),
       org:v("pog"),rental:$("prent").checked,access:[...document.querySelectorAll('input[name="acc"]:checked')].map(i=>i.value),
       items:v("pit"),desc:v("pds"),car_ride:$("pcar").checked,car_model:$("pcar").checked?v("pcarmodel"):"",car_seats:$("pcar").checked?Math.max(1,Math.min(10,parseInt(v("pcarseat"))||3)):0,car_pickup:$("pcar").checked?v("pcarpickup"):"",
-      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
-      car_fee:$("pcar").checked?Math.max(0,parseInt(v("pcarfee"))||0):0,emergency_phone:v("ptel"),savedAt:new Date().toISOString()};
+      car_pickup_addr:$("pcar").checked?v("pcarpickupaddr"):"",car_pickup_lat:$("pcarlat").value||"",car_pickup_lng:$("pcarlng").value||"",car_map_locked:$("pcarlat_locked").value==="1",car_pickup_date:$("pcar").checked?v("pcardate"):"",car_pickup_time:$("pcar").checked?v("pcartime"):"",
+      car_fee:$("pcar").checked?Math.max(0,parseInt(v("pcarfee"))||0):0,emergency_phone:v("ptel"),map_lat:$("plat").value||"",map_lng:$("plng").value||"",map_locked:$("plat_locked").value==="1",savedAt:new Date().toISOString()};
     if(!draft.title){$("perr").textContent="タイトルを入力してから下書き保存してください。";$("pt").focus();return}
     if(_editingDraftIdx>=0){S.drafts[_editingDraftIdx]=draft}else{S.drafts.push(draft)}
     save();
