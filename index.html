@@ -1455,8 +1455,16 @@ async function viewPost(editDraft,editEvent){
       <label class="f" for="pcarpickup">乗車場所<input id="pcarpickup" maxlength="80" placeholder="例: JR鶴見駅 東口ロータリー"></label>
       <label class="toggle" for="pcarsameaddr"><input id="pcarsameaddr" type="checkbox">集合場所と同じ住所を使う</label>
       <label class="f" for="pcarpickupaddr">乗車場所の住所（入力すると地図が表示されます）<input id="pcarpickupaddr" maxlength="120" placeholder="例: 神奈川県横浜市鶴見区鶴見中央1丁目"></label>
-      <div id="pcarmap" style="display:none;border-radius:10px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)"><div id="pcarmap-inner" style="width:100%;height:220px"></div></div>
-      <input type="hidden" id="pcarlat"><input type="hidden" id="pcarlng">
+      <div id="pcarmap" style="display:none;border-radius:10px;overflow:hidden;margin:4px 0 8px;border:1px solid var(--line)"><div id="pcarmap-inner" style="width:100%;height:220px"></div>
+        <div style="padding:8px 10px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span id="pcarmap-hint">📌 ピンをドラッグ or 地図クリックで位置を調整してから「位置決定」を押してください</span>
+        <span id="pcarmap-fixed" style="display:none;color:var(--ok);font-weight:700;font-size:14px">✅ 位置決定済み</span>
+        <div style="display:flex;gap:8px">
+        <button type="button" id="pcarmap-lock" style="padding:8px 24px;background:#d32f2f;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">📍 位置決定</button>
+        <button type="button" id="pcarmap-unlock" style="display:none;padding:8px 24px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">🔓 位置解除</button>
+        </div></div>
+      </div>
+      <input type="hidden" id="pcarlat"><input type="hidden" id="pcarlng"><input type="hidden" id="pcarlat_locked" value="">
       <label class="f" for="pcardate">乗車日<input id="pcardate" type="date" min="${iso}"></label>
       <label class="f" for="pcartime">乗車集合時間<input id="pcartime" type="time" value="06:30"></label>
       <label class="f" for="pcarfee">同乗料金(円、0で無料)<input id="pcarfee" type="number" min="0" step="100" value="0" inputmode="numeric" style="max-width:160px"></label>
@@ -1487,7 +1495,7 @@ async function viewPost(editDraft,editEvent){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","porgslots","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat","plng","plat_locked"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","porgslots","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcarlat_locked","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat","plng","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
@@ -1501,7 +1509,7 @@ async function viewPost(editDraft,editEvent){
       });
       if(d._acc){document.querySelectorAll('input[name="acc"]').forEach(cb=>{cb.checked=d._acc.includes(cb.value)})}
       if(d.pcar){$("pcar-detail").style.display="block";
-        if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng)),800);
+        if(d.pcarlat&&d.pcarlng)setTimeout(()=>showCarMapAt(parseFloat(d.pcarlat),parseFloat(d.pcarlng),!!d.pcarlat_locked),800);
         else if(d.pcarpickupaddr&&d.pcarpickupaddr.length>=2)setTimeout(()=>$("pcarpickupaddr").dispatchEvent(new Event("input")),800);}
 
       if(d.plat&&d.plng)setTimeout(()=>showMapAt(parseFloat(d.plat),parseFloat(d.plng),!!d.plat_locked),500);
@@ -1651,26 +1659,41 @@ async function viewPost(editDraft,editEvent){
     }
   });
   /* 乗車場所の住所→地図表示 */
-  let _carMapTimer,_carMap,_carMarker;
-  function showCarMapAt(lat,lng){
+  let _carMapTimer,_carMap,_carMarker,_carMapLocked=false;
+  function setCarMapLocked(locked){
+    _carMapLocked=locked;
+    $("pcarlat_locked").value=locked?"1":"";
+    if(_carMarker)_carMarker.setDraggable(!locked);
+    $("pcarmap-hint").style.display=locked?"none":"inline";
+    $("pcarmap-fixed").style.display=locked?"inline":"none";
+    $("pcarmap-lock").style.display=locked?"none":"inline-block";
+    $("pcarmap-unlock").style.display=locked?"inline-block":"none";
+    _savePostDraft();
+  }
+  function showCarMapAt(lat,lng,locked){
     $("pcarmap").style.display="block";
     if(!_carMap){_carMap=new google.maps.Map($("pcarmap-inner"),{zoom:15,center:{lat,lng},mapTypeControl:false,streetViewControl:false});
       _carMarker=new google.maps.Marker({position:{lat,lng},map:_carMap,draggable:true,title:"乗車場所"});
-      _carMarker.addListener("dragend",()=>{const p=_carMarker.getPosition();$("pcarlat").value=p.lat();$("pcarlng").value=p.lng();_savePostDraft()});
+      _carMarker.addListener("dragend",()=>{if(!_carMapLocked){const p=_carMarker.getPosition();$("pcarlat").value=p.lat().toFixed(6);$("pcarlng").value=p.lng().toFixed(6);_savePostDraft()}});
+      _carMap.addListener("click",(e)=>{if(!_carMapLocked){_carMarker.setPosition(e.latLng);$("pcarlat").value=e.latLng.lat().toFixed(6);$("pcarlng").value=e.latLng.lng().toFixed(6);_savePostDraft()}});
     } else {const c={lat,lng};_carMap.setCenter(c);_carMarker.setPosition(c)}
     $("pcarlat").value=lat;$("pcarlng").value=lng;
+    if(locked)setCarMapLocked(true);
   }
+  $("pcarmap-lock").onclick=()=>{setCarMapLocked(true)};
+  $("pcarmap-unlock").onclick=()=>{setCarMapLocked(false)};
   $("pcarpickupaddr").oninput=()=>{clearTimeout(_carMapTimer);const q=$("pcarpickupaddr").value.trim();
-    if(q.length<2){$("pcarmap").style.display="none";$("pcarlat").value="";$("pcarlng").value="";_savePostDraft();return}
+    if(q.length<2){$("pcarmap").style.display="none";setCarMapLocked(false);$("pcarlat").value="";$("pcarlng").value="";_savePostDraft();return}
+    if(_carMapLocked)return;
     _carMapTimer=setTimeout(()=>{
       if(typeof google==="undefined"||!google.maps||!google.maps.places)return;
       const _d=document.createElement("div");
       new google.maps.places.PlacesService(_d).textSearch({query:q,region:"jp",language:"ja"},(results,status)=>{
         if(status===google.maps.places.PlacesServiceStatus.OK&&results[0]){
-          const loc=results[0].geometry.location;showCarMapAt(loc.lat(),loc.lng());
+          const loc=results[0].geometry.location;setCarMapLocked(false);showCarMapAt(loc.lat(),loc.lng());
         } else {
           new google.maps.Geocoder().geocode({address:q,region:"jp"},(r,s)=>{
-            if(s==="OK"&&r[0]){const loc=r[0].geometry.location;showCarMapAt(loc.lat(),loc.lng())}
+            if(s==="OK"&&r[0]){const loc=r[0].geometry.location;setCarMapLocked(false);showCarMapAt(loc.lat(),loc.lng())}
           });
         }
       });
