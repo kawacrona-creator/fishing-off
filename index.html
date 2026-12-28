@@ -1487,7 +1487,7 @@ async function viewPost(editDraft,editEvent){
     </div>
   </form>`;
   /* ---------- フォーム自動保存・復元 (sessionStorage) ---------- */
-  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","porgslots","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat_locked"];
+  const _postFields=["pt","pty","par","ppl","pmeet","paddr","pd","ptm","pen","pdl_date","pdl_time","pf2","plv","pfee","pcap","porgslots","pcar","pcarmodel","pcarseat","pcarpickup","pcarpickupaddr","pcarlat","pcarlng","pcardate","pcartime","pcarfee","prent","pit","pds","pog","ptel","plat","plng","plat_locked"];
   const _postKey="fishing_off_post_draft";
   try{
     const saved=sessionStorage.getItem(_postKey);
