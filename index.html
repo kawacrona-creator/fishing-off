@@ -1664,6 +1664,12 @@ async function viewPost(editDraft,editEvent){
   });
   /* 乗車場所の住所→地図表示 */
   let _carMapTimer,_carMap,_carMarker,_carMapLocked=false;
+  function _reverseGeocode(lat,lng,fieldId){
+    if(typeof google==="undefined"||!google.maps)return;
+    new google.maps.Geocoder().geocode({location:{lat,lng},language:"ja"},(results,status)=>{
+      if(status==="OK"&&results[0]){$(fieldId).value=results[0].formatted_address.replace(/^日本、\s*/,"");_savePostDraft()}
+    });
+  }
   function setCarMapLocked(locked){
     _carMapLocked=locked;
     $("pcarlat_locked").value=locked?"1":"";
@@ -1678,8 +1684,8 @@ async function viewPost(editDraft,editEvent){
     $("pcarmap").style.display="block";
     if(!_carMap){_carMap=new google.maps.Map($("pcarmap-inner"),{zoom:15,center:{lat,lng},mapTypeControl:false,streetViewControl:false});
       _carMarker=new google.maps.Marker({position:{lat,lng},map:_carMap,draggable:true,title:"乗車場所"});
-      _carMarker.addListener("dragend",()=>{if(!_carMapLocked){const p=_carMarker.getPosition();$("pcarlat").value=p.lat().toFixed(6);$("pcarlng").value=p.lng().toFixed(6);_savePostDraft()}});
-      _carMap.addListener("click",(e)=>{if(!_carMapLocked){_carMarker.setPosition(e.latLng);$("pcarlat").value=e.latLng.lat().toFixed(6);$("pcarlng").value=e.latLng.lng().toFixed(6);_savePostDraft()}});
+      _carMarker.addListener("dragend",()=>{if(!_carMapLocked){const p=_carMarker.getPosition();$("pcarlat").value=p.lat().toFixed(6);$("pcarlng").value=p.lng().toFixed(6);_reverseGeocode(p.lat(),p.lng(),"pcarpickupaddr");_savePostDraft()}});
+      _carMap.addListener("click",(e)=>{if(!_carMapLocked){_carMarker.setPosition(e.latLng);$("pcarlat").value=e.latLng.lat().toFixed(6);$("pcarlng").value=e.latLng.lng().toFixed(6);_reverseGeocode(e.latLng.lat(),e.latLng.lng(),"pcarpickupaddr");_savePostDraft()}});
     } else {const c={lat,lng};_carMap.setCenter(c);_carMarker.setPosition(c)}
     $("pcarlat").value=lat;$("pcarlng").value=lng;
     if(locked)setCarMapLocked(true);
@@ -1739,8 +1745,8 @@ async function viewPost(editDraft,editEvent){
     if(!_pplMap){
       _pplMap=new google.maps.Map($("pplgmap"),{center:pos,zoom:15,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
       _pplMarker=new google.maps.Marker({map:_pplMap,position:pos,draggable:true});
-      _pplMarker.addListener("dragend",()=>{if(!_mapLocked){const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng())}});
-      _pplMap.addListener("click",(e)=>{if(!_mapLocked){_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng())}});
+      _pplMarker.addListener("dragend",()=>{if(!_mapLocked){const p=_pplMarker.getPosition();updateCoords(p.lat(),p.lng());_reverseGeocode(p.lat(),p.lng(),"paddr")}});
+      _pplMap.addListener("click",(e)=>{if(!_mapLocked){_pplMarker.setPosition(e.latLng);updateCoords(e.latLng.lat(),e.latLng.lng());_reverseGeocode(e.latLng.lat(),e.latLng.lng(),"paddr")}});
     } else {
       _pplMap.setCenter(pos);
       _pplMarker.setPosition(pos);
