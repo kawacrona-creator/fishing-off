@@ -1819,6 +1819,11 @@ async function viewPost(editDraft,editEvent){
       if(dlDate>eventDate){$("perr").textContent="募集締め切り日は開催日より前の日付を設定してください。";$("pdl_date").focus();return}
       if(dlDate===eventDate&&v("pdl_time")&&v("ptm")&&v("pdl_time")>v("ptm")){$("perr").textContent="募集締め切り時間は集合時間より前の時間を設定してください。";$("pdl_time").focus();return}
     }
+    /* 乗車日時が開催日時より後でないかチェック */
+    if($("pcar").checked&&v("pcardate")&&v("pd")){
+      if(v("pcardate")>v("pd")){$("perr").textContent="乗車日は開催日より前の日付を設定してください。";$("pcardate").focus();return}
+      if(v("pcardate")===v("pd")&&v("pcartime")&&v("ptm")&&v("pcartime")>=v("ptm")){$("perr").textContent="乗車集合時間は釣行の集合時間より前に設定してください。";$("pcartime").focus();return}
+    }
     const cap=Math.max(2,Math.min(40,parseInt(v("pcap"))||6));
     /* 地図URL: 座標があれば座標、なければ場所名で検索 */
     let mp="";
