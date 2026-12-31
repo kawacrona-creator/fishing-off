@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /functions/
 
-Sitemap: https://fishing-off.com/sitemap.xml
+Sitemap: https://www.fishing-off.com/sitemap.xml
