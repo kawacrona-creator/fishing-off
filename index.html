@@ -2040,7 +2040,7 @@ function viewTokusho(){
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">運営責任者</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">所在地</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">電話番号</td><td style="padding:10px 12px;border:1px solid var(--border)">請求があった場合、遅滞なく開示いたします</td></tr>
-      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">メールアドレス</td><td style="padding:10px 12px;border:1px solid var(--border)">noreply@fishing-off.com</td></tr>
+      <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">メールアドレス</td><td style="padding:10px 12px;border:1px solid var(--border)">info@fishing-off.com</td></tr>
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">販売価格</td><td style="padding:10px 12px;border:1px solid var(--border)">主催者プラン：月額980円（税込）</td></tr>
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">支払方法</td><td style="padding:10px 12px;border:1px solid var(--border)">クレジットカード決済（Stripe経由）</td></tr>
       <tr><td style="padding:10px 12px;border:1px solid var(--border);background:var(--card);font-weight:700;vertical-align:top">支払時期</td><td style="padding:10px 12px;border:1px solid var(--border)">申込時に初回決済、以降毎月自動更新</td></tr>
@@ -2805,7 +2805,7 @@ const faqData=[
   {keys:["トラブル","事故","怪我","けが","責任","安全","禁止","違反","迷惑","通報","ブロック"],
    answer:"【トラブル・安全について】\n\n⚠️ フィッシングオフは釣行のマッチングプラットフォームです。\n\n• 釣行中の事故・怪我については<b>運営者は責任を負いません</b>\n• 利用者間のトラブルの仲裁義務はありません\n• 安全管理は参加者・主催者の自己責任です\n\n🚫 <b>禁止事項：</b>\n• 営業・勧誘行為（宗教、投資、マルチ等）\n• 迷惑行為やハラスメント\n• 虚偽情報の登録\n\n迷惑ユーザーはブロック機能で対応できます。"},
   {keys:["お問い合わせ","問い合わせ","連絡","メール","サポート","相談"],
-   answer:"【お問い合わせ】\n\nサイト内の<b>「お問い合わせ」フォーム</b>からご連絡ください。\n\n📧 メール: noreply@fishing-off.com\n\nお問い合わせには通常1〜3営業日以内にお返事いたします。"},
+   answer:"【お問い合わせ】\n\nサイト内の<b>「お問い合わせ」フォーム</b>からご連絡ください。\n\n📧 メール: info@fishing-off.com\n\nお問い合わせには通常1〜3営業日以内にお返事いたします。"},
   {keys:["特定商取引","特商法","事業者","住所","電話"],
    answer:"【特定商取引法に基づく表記】\n\n• 販売事業者: フィッシングオフ運営事務局\n• 販売価格: 月額980円（税込）\n• 支払方法: クレジットカード（Stripe経由）\n• 解約: マイページからいつでも可能\n\n運営責任者・所在地・電話番号は請求があった場合に遅滞なく開示いたします。\n\n詳しくは <a href='#tokusho' onclick='toggleChatbot()'>特定商取引法に基づく表記</a> をご覧ください。"},
   {keys:["規約","ルール","利用条件"],
@@ -2821,7 +2821,7 @@ function chatAddMsg(text,isUser){
 function chatFindAnswer(q){
   const ql=q.toLowerCase();
   for(const f of faqData){if(f.keys.some(k=>ql.includes(k)))return f.answer}
-  return "申し訳ございません、その内容についてはお答えが見つかりませんでした。\n\n下記もお試しください：\n• 下のボタンからカテゴリを選ぶ\n• <a href='#tokusho' onclick='toggleChatbot()'>お問い合わせ</a>フォームからご連絡\n\n📧 メール: noreply@fishing-off.com";
+  return "申し訳ございません、その内容についてはお答えが見つかりませんでした。\n\n下記もお試しください：\n• 下のボタンからカテゴリを選ぶ\n• <a href='#tokusho' onclick='toggleChatbot()'>お問い合わせ</a>フォームからご連絡\n\n📧 メール: info@fishing-off.com";
 }
 function chatAsk(q){chatAddMsg(q,true);setTimeout(()=>chatAddMsg(chatFindAnswer(q),false),400)}
 function chatSend(){const i=$("chat-input");const v=i.value.trim();if(!v)return;i.value="";chatAsk(v)}
